@@ -10,7 +10,7 @@ export interface EmbedApp {
   /** iframe 이름(ko·en) */
   label?: { ko?: string; en?: string };
 }
-export const APPS: Record<'dwgdxf' | 'step' | 'skp' | 'nc', EmbedApp>;
+export const APPS: Record<'dwgdxf' | 'step' | 'skp' | 'nc' | 'ifc', EmbedApp>;
 export function appForName(name: string, apps?: Record<string, EmbedApp>): string | null;
 export function fileNameOf(src: string, base?: string): string;
 export function appUrl(app: string, options?: { base?: string; lang?: string; sample?: boolean }, apps?: Record<string, EmbedApp>, documentBase?: string): string;
@@ -30,7 +30,7 @@ export class OpenCadViewer extends HTMLElement {
  */
 export interface OpenCadViewerAttributes {
   src?: string;
-  app?: 'dwgdxf' | 'step' | 'skp' | 'nc' | (string & {});
+  app?: 'dwgdxf' | 'step' | 'skp' | 'nc' | 'ifc' | (string & {});
   name?: string;
   lang?: 'ko' | 'en' | 'ja' | 'zh-CN' | 'de' | (string & {});
   base?: string;

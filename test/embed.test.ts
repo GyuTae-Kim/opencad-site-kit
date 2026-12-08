@@ -134,11 +134,12 @@ describe('host side: <opencad-viewer>', () => {
   });
 
   it('picks the app by extension and builds its address', () => {
-    expect(['plan.DWG', 'a.dxf', 'm.step', 'm.stp', 'm.p21', 'house.skp', 'O0001.nc', 'part.mpr', 'a.pgi', 'prog.H', 'x.txt', 'noext', '']
-      .map((name) => appForName(name))).toEqual(['dwgdxf', 'dwgdxf', 'step', 'step', 'step', 'skp', 'nc', 'nc', 'nc', 'nc', null, null, null]);
+    expect(['plan.DWG', 'a.dxf', 'm.step', 'm.stp', 'm.p21', 'house.skp', 'O0001.nc', 'part.mpr', 'a.pgi', 'prog.H', 'tower.IFC', 'site.ifczip', 'x.txt', 'noext', '']
+      .map((name) => appForName(name))).toEqual(['dwgdxf', 'dwgdxf', 'step', 'step', 'step', 'skp', 'nc', 'nc', 'nc', 'nc', 'ifc', 'ifc', null, null, null]);
     expect(fileNameOf('/files/%EB%8F%84%EB%A9%B4.dxf?v=2#x', 'https://site.example/')).toBe('도면.dxf');
     expect(appUrl('step')).toBe('https://gyutae-kim.github.io/opencad-step/');
     expect(appUrl('nc', { lang: 'zh-CN', sample: true })).toBe('https://gyutae-kim.github.io/opencad-nc/zh-CN/?sample');
+    expect(appUrl('ifc', { lang: 'ja' })).toBe('https://gyutae-kim.github.io/opencad-ifc/ja/');
     expect(appUrl('skp', { base: '/cad/', lang: 'xx' }, APPS, 'https://me.example/blog/')).toBe('https://me.example/cad/opencad-skp/');
     expect(() => appUrl('unknown')).toThrow(/Unknown/);
   });

@@ -92,7 +92,7 @@ To pass files in or get results back, use methods 1–3.
   allow="fullscreen; clipboard-write" style="width:100%;height:520px;border:0"></iframe>
 ```
 
-App URLs are `https://gyutae-kim.github.io/` followed by `opencad-dwgdxf/`, `opencad-step/`, `opencad-skp/` or `opencad-nc/`.
+App URLs are `https://gyutae-kim.github.io/` followed by `opencad-dwgdxf/`, `opencad-step/`, `opencad-skp/`, `opencad-nc/` or `opencad-ifc/`.
 For another language add `en/`, `ja/`, `zh-CN/` or `de/` after that. Korean has no language segment.
 
 ### 5. Deploy the apps yourself
@@ -140,7 +140,7 @@ Without `app`, `open()` switches to whichever app handles the file's extension.
 | Attribute | Meaning |
 |---|---|
 | `src` | File your page downloads and passes to the app. **Same origin as your page, or a URL that allows CORS** |
-| `app` | `dwgdxf`, `step`, `skp` or `nc`. If omitted, chosen from the extension of `name` or `src` |
+| `app` | `dwgdxf`, `step`, `skp`, `nc` or `ifc` (from 0.5.0). If omitted, chosen from the extension of `name` or `src` |
 | `name` | File name shown in the app (defaults to the last segment of `src`) |
 | `lang` | App UI language: `ko` (default), `en`, `ja`, `zh-CN`, `de` |
 | `base` | Where the apps live (default `https://gyutae-kim.github.io/`). Your own address if you deploy the apps yourself |

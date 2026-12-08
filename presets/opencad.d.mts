@@ -2,7 +2,7 @@ import type { SiteRoutes } from '../i18n/core.mjs';
 
 export const OPENCAD_HOST: 'gyutae-kim.github.io';
 export const OPENCAD_SITE: { routes: SiteRoutes; untranslated: string[] };
-export type OpenCadTool = 'portfolio' | 'dwgdxf' | 'nc' | 'step' | 'skp';
+export type OpenCadTool = 'portfolio' | 'dwgdxf' | 'nc' | 'step' | 'skp' | 'ifc';
 export const OPENCAD_ANALYTICS: {
   measurementId: string;
   host: string;

@@ -12,6 +12,9 @@
   유럽(EEA·영국·스위스) 시간대·소유자 방문·포트폴리오를 거쳐 온 탭·파일을 연 뒤·파일 주소로 들어온 방문에는 보이지 않고, 채울 광고가 없거나 막히면 자리를 접습니다([README "광고"](README.md#광고)).
 - 방문 통계 설정 `ads`(`client`·`slots`·`privacyUrl`·`quietKey`·`quietReferrer`)와 동의 상자 글 `text.adsMessage`·`text.privacy`, 내보내기 `consentChoice`·`onConsentChange`·`onOpen`·`adsAllowed`·`adsContext`·`europeanTimeZone`.
   `OPENCAD_ANALYTICS.ads`는 게시자 ID(`ca-pub-9563144675568922`)만 있고 광고 단위 ID가 비어 있어 광고가 꺼진 채이며, 앱 출력과 동의 상자 글은 0.4.0과 같습니다.
+- 새 앱 [OpenCAD IFC 뷰어](https://github.com/GyuTae-Kim/opencad-ifc)(`/opencad-ifc/`)를 OpenCAD 설정에 넣었습니다: 언어 주소(`OPENCAD_SITE.routes.apps`), 방문 통계 앱 `ifc`(`OpenCadTool`),
+  광고 단위 자리 `ads.slots.ifc`(비어 있음), 소스 저장소 링크의 `target_tool` `ifc`. 방문 통계 파일 형식에 `ifc`·`ifczip`, 내보내기 형식(`ExportFormat`)에 `ifc`를 더했습니다.
+- 요소 스크립트(`<opencad-viewer>`)가 `app="ifc"`와 `.ifc`·`.ifczip` 파일을 IFC 뷰어로 엽니다. 요소 파일이 바뀌므로 이 판을 낼 때 설치 안내의 CDN 주소와 `integrity` 값을 함께 바꿉니다.
 
 ### 바꾼 것
 

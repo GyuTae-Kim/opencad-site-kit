@@ -5,7 +5,7 @@ import { isFramed } from '../embed/context';
 export type AnalyticsTool = string;
 export type InputKind = 'local' | 'sample' | 'url';
 export type OpenError = 'size_limit' | 'read_error' | 'fetch_error' | 'unsupported' | 'empty' | 'parse_error';
-export type ExportFormat = 'png' | 'jpg' | 'bmp' | 'pdf' | 'svg' | 'dxf' | 'dwg' | 'stl' | 'obj' | 'csv';
+export type ExportFormat = 'png' | 'jpg' | 'bmp' | 'pdf' | 'svg' | 'dxf' | 'dwg' | 'stl' | 'obj' | 'csv' | 'ifc';
 export type ContentGroup = string;
 
 /** A public page identity: GA never sees the document title or the real address. */
@@ -77,7 +77,7 @@ export interface AnalyticsConfig {
 }
 
 const LANGUAGE = 'en|ja|zh-CN|de';
-const DEFAULT_FORMATS = ['skp', 'step', 'stp', 'p21', 'stpz', 'stpx', 'zip', 'gz', 'dxf', 'dwg', 'nc', 'gcode', 'ngc', 'h', 'mpr', 'pgi', 'xml'];
+const DEFAULT_FORMATS = ['skp', 'step', 'stp', 'p21', 'stpz', 'stpx', 'zip', 'gz', 'dxf', 'dwg', 'nc', 'gcode', 'ngc', 'h', 'mpr', 'pgi', 'xml', 'ifc', 'ifczip'];
 const DEFAULT_TEXT: ConsentText = {
   label: '방문 통계 설정',
   message: '허용하면 쿠키로 유입·기능 통계를 수집합니다. 거절하면 쿠키 없이 기본 방문 신호만 Google Analytics로 전송합니다. 파일명·내용·입력 주소는 보내지 않습니다. 푸터나 앱 메뉴에서 변경할 수 있습니다.',

@@ -35,6 +35,7 @@ export const APPS = {
   step: { path: 'opencad-step/', extensions: ['step', 'stp', 'p21', 'stpz'], label: { ko: 'OpenCAD STEP 뷰어', en: 'OpenCAD STEP viewer' } },
   skp: { path: 'opencad-skp/', extensions: ['skp'], label: { ko: 'OpenCAD SKP 뷰어', en: 'OpenCAD SKP viewer' } },
   nc: { path: 'opencad-nc/', extensions: NC, label: { ko: 'OpenCAD NC 뷰어', en: 'OpenCAD NC viewer' } },
+  ifc: { path: 'opencad-ifc/', extensions: ['ifc', 'ifczip'], label: { ko: 'OpenCAD IFC 뷰어', en: 'OpenCAD IFC viewer' } },
 };
 
 const TIMEOUT_MS = 30_000;
@@ -282,7 +283,7 @@ export class OpenCadViewer extends Base {
       this.#loadedSrc = null;
       const note = document.createElement('p');
       note.setAttribute('part', 'message');
-      note.textContent = this.#lang() === 'ko' ? 'OpenCAD로 열 파일 형식을 알 수 없습니다. app 속성(dwgdxf·step·skp·nc)이나 파일 주소(src)를 주십시오.' : 'Unknown file type for OpenCAD. Set the app attribute (dwgdxf, step, skp, nc) or a file address (src).';
+      note.textContent = this.#lang() === 'ko' ? 'OpenCAD로 열 파일 형식을 알 수 없습니다. app 속성(dwgdxf·step·skp·nc·ifc)이나 파일 주소(src)를 주십시오.' : 'Unknown file type for OpenCAD. Set the app attribute (dwgdxf, step, skp, nc, ifc) or a file address (src).';
       this.shadowRoot.append(note);
       this.#message = note;
       this.#fail(null, 'unsupported', true);

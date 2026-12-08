@@ -28,4 +28,4 @@
 
 CAD 파일을 읽는 코드는 각 앱 저장소에 있습니다. 파일 읽기 문제는 그 앱에 신고해 주십시오.
 [opencad-step](https://github.com/GyuTae-Kim/opencad-step) · [opencad-skp](https://github.com/GyuTae-Kim/opencad-skp) ·
-[opencad-nc](https://github.com/GyuTae-Kim/opencad-nc) · [opencad-dwgdxf](https://github.com/GyuTae-Kim/opencad-dwgdxf)
+[opencad-nc](https://github.com/GyuTae-Kim/opencad-nc) · [opencad-dwgdxf](https://github.com/GyuTae-Kim/opencad-dwgdxf) · [opencad-ifc](https://github.com/GyuTae-Kim/opencad-ifc)

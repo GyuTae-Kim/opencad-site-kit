@@ -10,12 +10,13 @@ OpenCAD 앱(STEP·SKP·NC·DWG·DXF)이 함께 쓰는 사이트 계층 도구입
 예전에는 같은 파일을 앱 저장소마다 복사해 써서, 공용 번역기 고침을 저장소마다 따로 옮겨야 했고 DWG만 갈래가 달라져 있었습니다.
 
 함께 쓰는 저장소: [opencad-step](https://github.com/GyuTae-Kim/opencad-step) · [opencad-skp](https://github.com/GyuTae-Kim/opencad-skp) ·
-[opencad-nc](https://github.com/GyuTae-Kim/opencad-nc) · [opencad-dwgdxf](https://github.com/GyuTae-Kim/opencad-dwgdxf)
+[opencad-nc](https://github.com/GyuTae-Kim/opencad-nc) · [opencad-dwgdxf](https://github.com/GyuTae-Kim/opencad-dwgdxf) · [opencad-ifc](https://github.com/GyuTae-Kim/opencad-ifc)
 
 ## 내 웹사이트에 OpenCAD 설치하기
 
 내 블로그·포트폴리오·제품 소개 페이지에 OpenCAD 앱(DWG·DXF 2D 캐드, STEP·SketchUp·NC 3D 뷰어)을 넣는 방법입니다.
-서버·계정·빌드 도구 없이 스크립트 한 줄과 `<opencad-viewer>` 요소 하나면 됩니다. 이 저장소와 네 앱 저장소는 모두 공개돼 있고 MIT입니다.
+서버·계정·빌드 도구 없이 스크립트 한 줄과 `<opencad-viewer>` 요소 하나면 됩니다. 이 저장소와 앱 저장소는 모두 공개돼 있고 MIT입니다.
+IFC(BIM) 뷰어는 iframe(4번)으로 바로 넣을 수 있고, 요소의 `app="ifc"`와 `.ifc`·`.ifczip` 자동 선택은 0.5.0 요소 스크립트부터 됩니다.
 
 | 내 사이트 | 방법 |
 |---|---|
@@ -105,11 +106,11 @@ import 'opencad-site-kit/embed';   // <opencad-viewer>를 등록한다. 번들�
   allow="fullscreen; clipboard-write" style="width:100%;height:520px;border:0"></iframe>
 ```
 
-앱 주소는 `https://gyutae-kim.github.io/` 뒤에 `opencad-dwgdxf/` · `opencad-step/` · `opencad-skp/` · `opencad-nc/`, 언어를 바꾸려면 그 뒤에 `en/` · `ja/` · `zh-CN/` · `de/`를 붙입니다(한국어는 붙이지 않음).
+앱 주소는 `https://gyutae-kim.github.io/` 뒤에 `opencad-dwgdxf/` · `opencad-step/` · `opencad-skp/` · `opencad-nc/` · `opencad-ifc/`, 언어를 바꾸려면 그 뒤에 `en/` · `ja/` · `zh-CN/` · `de/`를 붙입니다(한국어는 붙이지 않음).
 
 ### 5. 앱을 직접 배포하기
 
-네 앱 저장소를 fork해 내 GitHub Pages 등에 올리고 요소에 `base="https://me.github.io/"`를 줍니다.
+쓸 앱 저장소를 fork해 내 GitHub Pages 등에 올리고 요소에 `base="https://me.github.io/"`를 줍니다.
 저장소 이름을 바꿨을 때와 통계·언어 주소 설정을 바꾸는 법은 [docs/EMBED.md "앱을 직접 배포해 쓰기"](docs/EMBED.md#앱을-직접-배포해-쓰기)에 있습니다.
 
 ### 알아 둘 것
@@ -417,6 +418,7 @@ npm test            # .runtime/variants가 있으면 원본과 견주는 시험�
 | [opencad-step](https://github.com/GyuTae-Kim/opencad-step) | v0.1.2 | #18 |
 | [opencad-skp](https://github.com/GyuTae-Kim/opencad-skp) | v0.1.3 | #21 |
 | [opencad-dwgdxf](https://github.com/GyuTae-Kim/opencad-dwgdxf) | v0.1.3 | #28 |
+| [opencad-ifc](https://github.com/GyuTae-Kim/opencad-ifc) | 처음부터(main `d5c98ef`) | — |
 
 0.2.0(설정 분리·임베드) 적용 PR: opencad-step #114 · opencad-skp #115 · opencad-nc #106 · opencad-dwgdxf #176.
 0.3.0(임베드 요소 lazy·이벤트 형) 적용 PR: opencad-step #120 · opencad-skp #122 · opencad-nc #112 · opencad-dwgdxf #181. 앱이 쓰는 파일은 바뀌지 않은 판이라 의존·잠금 파일만 바꿨습니다.
