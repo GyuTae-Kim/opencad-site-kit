@@ -3,6 +3,20 @@
 판마다 무엇이 바뀌었는지 적습니다. 같은 내용을 [GitHub 릴리스](https://github.com/GyuTae-Kim/opencad-site-kit/releases)에도 올립니다. 판 이름은 `package.json`의 `version`과 같은 태그(`v0.4.0`)이고, 앱은 그 태그로 고정해 씁니다
 (`github:GyuTae-Kim/opencad-site-kit#v0.4.0`). 판을 올리는 규칙은 [README "판 올리기"](README.md#판-올리기)에 있습니다.
 
+## 아직 내지 않은 것
+
+### 더한 것
+
+- 시작 화면 광고 `opencad-site-kit/ads`: `adSlot()`이 돌려준 자리를 앱이 시작 화면 끝에 넣으면, 광고 문구가 있는 동의 상자에서 「허용」한 방문자에게만 Google AdSense 디스플레이 광고 하나를 맞춤 광고 없이 보입니다.
+  포트폴리오나 광고 전에 허용한 방문자는 광고 페이지에서 상자를 한 번 더 봅니다.
+  유럽(EEA·영국·스위스) 시간대·소유자 방문·포트폴리오를 거쳐 온 탭·파일을 연 뒤·파일 주소로 들어온 방문에는 보이지 않고, 채울 광고가 없거나 막히면 자리를 접습니다([README "광고"](README.md#광고)).
+- 방문 통계 설정 `ads`(`client`·`slots`·`consentKey`·`quietKey`·`quietReferrer`)와 동의 상자 글 `text.adsMessage`, 내보내기 `consentChoice`·`onConsentChange`·`onOpen`·`adsAllowed`·`adsContext`·`europeanTimeZone`.
+  `OPENCAD_ANALYTICS.ads`는 ID가 비어 있어 광고가 꺼진 채이고, 앱 출력과 동의 상자 글은 0.4.0과 같습니다.
+
+### 바꾼 것
+
+- 허용을 거두면 `_ga`와 함께 AdSense 사이트 쿠키(`__gads`·`__gpi`·`__eoi`)도 지웁니다. 광고가 있는 페이지에서만 허용한 방문자의 `ad_storage`를 `granted`로 둡니다(광고가 없으면 지금처럼 `denied`).
+
 ## [0.4.0] - 2026-11-26
 
 방문 통계에 선택 설정 `internalKey`와 내보내기 `internalTraffic`을 더한 판입니다([#26](https://github.com/GyuTae-Kim/opencad-site-kit/pull/26)). 앱 쪽에서 바뀌는 것은 방문 통계 코드뿐입니다.

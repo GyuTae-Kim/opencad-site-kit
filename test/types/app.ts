@@ -1,6 +1,7 @@
 /** 형 확인 전용: 앱 화면 코드가 브라우저 쪽 모듈을 패키지 이름으로 가져와 쓸 때 */
 import { initAnalytics, beginOpen, trackExport, type AnalyticsConfig, type OpenAttempt } from 'opencad-site-kit/analytics';
 import { OPENCAD_ANALYTICS as FROM_CONFIG } from 'opencad-site-kit/analytics/config';
+import { adSlot } from 'opencad-site-kit/ads';
 import { OPENCAD_ANALYTICS, OPENCAD_SITE } from 'opencad-site-kit/presets/opencad';
 import { createLanguageMenu } from 'opencad-site-kit/i18n/language-menu';
 import { languages, translate, configureI18n } from 'opencad-site-kit/i18n/core';
@@ -11,6 +12,8 @@ import { appForName, type OpenCadErrorCode, type OpenCadViewer, type OpenCadView
 export function start(open: (file: File) => Promise<boolean>, offer: (apply: () => void) => void): OpenAttempt {
   configureI18n({ metadata: { url: 'https://gyutae-kim.github.io/opencad-step/' }, ...OPENCAD_SITE });
   initAnalytics(OPENCAD_ANALYTICS, 'step');
+  // 시작 화면 끝에 광고 자리(보일 수 없으면 숨은 채)
+  document.body.append(adSlot());
   const other: AnalyticsConfig = { measurementId: 'G-X', host: 'cad.example.com', apps: { viewer: { path: '/viewer/', title: 'Viewer' } } };
   if (FROM_CONFIG !== OPENCAD_ANALYTICS) initAnalytics(other, 'viewer');
   createLanguageMenu(languages, 'ko', async () => {});
