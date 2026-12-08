@@ -40,12 +40,13 @@ export const OPENCAD_ANALYTICS = {
   /**
    * 시작 화면 광고(opencad-site-kit/ads — README "광고"). 개인 AdSense 게시자 ID와 앱별 디스플레이 광고 단위 ID를 넣으면 켜진다.
    * 비어 있으면 광고가 없고 동의 상자도 방문 통계 문구 그대로다. 포트폴리오(portfolio)에는 광고 단위를 두지 않는다.
+   * 선택 전·허용·거절에는 보이고 수집 안 함·DNT/GPC·유럽 시간대에는 보이지 않는다.
    */
   ads: {
     client: '',
     slots: { dwgdxf: '', nc: '', step: '', skp: '' },
-    /** 광고 문구가 있는 동의 상자에서 허용한 기록. 포트폴리오 상자(광고 문구 없음)나 광고 전의 허용은 세지 않는다 */
-    consentKey: 'opencad.ads-consent.v1',
+    /** 광고 쿠키를 알리는 개인정보 처리 안내(포트폴리오 저장소 src/privacy.html, 언어마다 #ko·#en·#ja·#zh-CN·#de) */
+    privacyUrl: 'https://gyutae-kim.github.io/privacy.html',
     /** 포트폴리오를 거쳐 온 탭은 그 세션 동안 광고 없음(포트폴리오도 같은 키를 쓴다) */
     quietKey: 'opencad.ads-quiet.v1',
     /** 포트폴리오의 OpenCAD 밖 쪽(홈·프로젝트·연구·노트·연락)에서 들어온 방문. OpenCAD 소개·가이드(/opencad…)와 앱 사이 이동은 아니다 */

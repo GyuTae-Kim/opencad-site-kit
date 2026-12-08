@@ -148,7 +148,7 @@ import 'opencad-site-kit/embed';   // <opencad-viewer>를 등록한다. 번들�
 | `opencad-site-kit/pwa/sw-plugin` | Vite 플러그인 `serviceWorker(options)`: 빌드 끝에 `dist/sw.js`. 미리 담을 목록과 판 이름(내용 지문)을 정하고 워커 본문은 앱이 줍니다(`templateSource(파일)` 또는 함수) |
 | `opencad-site-kit/pwa/client` | 서비스 워커 등록과 새 판 알림, 데스크톱 파일 열기(launchQueue), 공유 받기 주소 인자(브라우저, TypeScript) |
 | `opencad-site-kit/analytics` | 방문 통계(GA4, 고르기 전에는 아무것도 보내지 않음, iframe 안에서는 꺼짐). `initAnalytics(설정, 앱 이름)` — 측정 ID·호스트·공개 경로·제목을 설정으로 받습니다(브라우저, TypeScript) |
-| `opencad-site-kit/ads` | 시작 화면 광고(Google AdSense): `adSlot()`이 돌려준 자리를 시작 화면 끝에 넣습니다. 「허용」한 방문자에게만, 맞춤 광고 없이, 파일을 열기 전까지 — [광고](#광고)(브라우저, TypeScript) |
+| `opencad-site-kit/ads` | 시작 화면 광고(Google AdSense): `adSlot()`이 돌려준 자리를 시작 화면 끝에 넣습니다. 맞춤 광고 없이, 파일을 열기 전까지, 「수집 안 함」이면 끔 — [광고](#광고)(브라우저, TypeScript) |
 | `opencad-site-kit/presets/opencad` | OpenCAD 사이트의 값: `OPENCAD_ANALYTICS`(통계·광고), `OPENCAD_SITE`(언어 주소 규칙·번역 제외 이름). 다른 사이트는 이 파일을 본보기로 자기 값을 만듭니다 |
 | `opencad-site-kit/analytics/config` | `OPENCAD_ANALYTICS` 다시 내보내기(예전 `GA4_MEASUREMENT_ID`도 남김) |
 | `opencad-site-kit/embed/app` | 앱 쪽 임베드: `acceptEmbeddedFiles(open, { accept })` — iframe에 넣은 앱이 부모 페이지가 넘긴 파일을 연다(브라우저, TypeScript) |
@@ -270,7 +270,7 @@ startScreen.append(adSlot());              // 늘 같은 요소. 보일 수 없�
 
 - `initAnalytics`가 배포 호스트의 https 페이지에서 시작했다(로컬 개발·iframe 안·DNT/GPC 브라우저는 통계와 같이 꺼짐)
 - 설정 `ads.client`(게시자 ID `ca-pub-` + 16자리)와 이 앱의 `ads.slots[앱 이름]`(광고 단위 ID 10자리)이 있다
-- 방문자가 광고 문구가 있는 동의 상자에서 **허용**을 골랐다. 거절(기본 방문만)·수집 안 함·고르기 전에는 Google 광고 요청을 하지 않는다
+- 방문자가 **수집 안 함**을 고르지 않았다. 고르기 전·허용·거절(기본 방문만)에는 보이고, 동의 상자가 광고 문구(`adsMessage`)로 그렇게 알린다
 - 유럽(EEA·영국·스위스) 시간대가 아니다. 이 페이지들은 AdSense가 그 지역에 요구하는 인증 동의 플랫폼(TCF)을 쓰지 않는다
 - 소유자·QA 방문(`internalKey`)이 아니다 — 자기 광고를 누르지 않게
 - 포트폴리오를 거쳐 온 탭이 아니다. 같은 호스트의 앞 페이지가 `quietReferrer`에 맞으면 그 탭은 세션 동안(`sessionStorage`의 `quietKey`) 광고가 없다.
@@ -288,16 +288,18 @@ startScreen.append(adSlot());              // 늘 같은 요소. 보일 수 없�
 
 동의와 쿠키:
 
-- 광고가 있는 페이지에서는 동의 상자가 `text.adsMessage`(허용하면 시작 화면에 Google 광고, 맞춤 광고 아님)를 보입니다. 광고가 없는 페이지·유럽 시간대는 `text.message` 그대로입니다.
-- 그 상자에서 허용하면 `ads.consentKey`(OpenCAD `opencad.ads-consent.v1`)에 기록하고, 이 기록이 있어야 광고가 보입니다. 동의 선택은 같은 호스트의 다른 페이지(포트폴리오 — 상자에 광고 문구가 없음)와 함께 쓰므로,
-  거기서나 광고를 넣기 전에 허용한 방문자는 광고 페이지에서 상자를 한 번 더 보고, 답하기 전에는 광고가 없습니다. 허용 말고 다른 답은 기록을 지웁니다(광고 없는 페이지도 거절·수집 안 함에서 이 열쇠를 지워야 합니다).
-- 허용한 방문자에게만 Google 태그 동의 `ad_storage`를 `granted`로 둡니다(광고 빈도 제한·부정 클릭 확인용 쿠키). `ad_user_data`·`ad_personalization`은 늘 `denied`입니다.
-- 허용을 거두면 광고를 지우고 사이트 쿠키 `__gads`·`__gpi`·`__eoi`를 `_ga`와 같이 지웁니다. 다른 탭에서 바꾼 선택도 따릅니다.
-- 앱 사전에는 `광고`와 `adsMessage` 원문의 번역을 둡니다.
+- 광고는 동의를 받아야 하는 맞춤 광고가 아니므로(유럽 제외) 고르기 전에도 보입니다. 방문 통계(Google Analytics)는 지금처럼 고르기 전에는 아무것도 보내지 않습니다.
+- 광고가 있는 페이지의 동의 상자는 `text.adsMessage`를 보입니다: 광고는 선택과 관계없이 표시되고(맞춤 광고 아님), 광고 빈도 제한·부정 클릭 방지에 쿠키가 쓰일 수 있으며, 수집 안 함을 고르면 광고도 끈다.
+  `ads.privacyUrl`이 있으면 끝에 `text.privacy` 링크(페이지 언어의 `#ko`·`#en`·…)를 붙입니다. 광고가 없는 페이지·유럽 시간대는 `text.message` 그대로입니다.
+- 애드센스 정책상 광고 쿠키를 알리는 개인정보 처리 안내가 사이트에 있어야 합니다(OpenCAD: `https://gyutae-kim.github.io/privacy.html`, 포트폴리오 저장소).
+- Google 태그 동의 `ad_storage`는 허용한 방문자에게만 `granted`입니다. `ad_user_data`·`ad_personalization`은 늘 `denied`입니다.
+- 수집 안 함을 고르면 광고를 지우고 사이트 쿠키 `__gads`·`__gpi`·`__eoi`를 지웁니다(거절은 `_ga`만 지움). 다른 탭이나 같은 호스트의 다른 페이지(포트폴리오)에서 바꾼 선택도 따릅니다.
+- 앱 사전에는 `광고`, `adsMessage`, `개인정보 처리 안내` 원문의 번역을 둡니다.
 
 AdSense 계정에서 할 일(사이트 소유자):
 
 1. 사이트 `gyutae-kim.github.io`를 추가하고 소유 확인은 `ads.txt`로 합니다. 파일은 사이트 뿌리(`https://gyutae-kim.github.io/ads.txt` — 포트폴리오 저장소)에 둡니다.
+   개인정보 처리 안내(`privacy.html`)도 같은 저장소에 먼저 올립니다.
 2. 디스플레이 광고 단위를 앱마다 하나씩(반응형) 만들고, 게시자 ID와 광고 단위 ID를 `presets/opencad.mjs`의 `OPENCAD_ANALYTICS.ads`에 넣어 판을 냅니다.
 3. **자동 광고는 끕니다.** 스크립트 주소에 게시자 ID가 들어가므로, 켜 두면 Google이 작업 화면을 포함해 화면 아무 곳에나 광고를 넣습니다.
 4. 개인 정보 보호 및 메시지 → **유럽 규정 메시지**를 켭니다. 시간대로 거르지 못한 유럽 방문자에게 Google의 인증 동의 메시지가 뜹니다.
@@ -341,7 +343,7 @@ initAnalytics({
 | `routes.site`(`root`, `sections`) | 언어를 앞머리로 두는 사이트 쪽 | 없음 |
 | `untranslated` | `sourceMessage`가 거꾸로 찾지 않을 이름 | 없음 |
 | `AnalyticsConfig`(`measurementId`·`host`·`apps` 필수, `consentKey`·`internalKey`·`formats`·`sourceTool`·`text`) | `initAnalytics` | 통계를 켜지 않음 |
-| `AnalyticsConfig.ads`(`client`·`slots`, `consentKey`·`quietKey`·`quietReferrer`) | `adSlot` | 광고 없음 |
+| `AnalyticsConfig.ads`(`client`·`slots`, `privacyUrl`·`quietKey`·`quietReferrer`) | `adSlot` | 광고 없음 |
 
 언어는 아직 한국어·영어·일본어·중국어(간체)·독일어 다섯 가지로 정해져 있습니다(사전 열쇠는 한국어 원문).
 

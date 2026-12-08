@@ -23,28 +23,27 @@ export interface AnalyticsPage {
 export interface ConsentText {
   label: string;
   message: string;
-  /** message when this page shows an ad to visitors who allow (see AnalyticsConfig.ads) */
+  /** message on a page that shows an ad (see AnalyticsConfig.ads) */
   adsMessage: string;
+  /** link text to AdsConfig.privacyUrl, shown with adsMessage */
+  privacy: string;
   allow: string;
   limited: string;
   deny: string;
 }
 
 /**
- * Google AdSense on app start screens (opencad-site-kit/ads). Only visitors who choose "allow" see an ad, never personalized.
- * An invalid client or a tool without a slot shows no ad, and the consent box keeps the analytics-only message.
+ * Google AdSense on app start screens (opencad-site-kit/ads): never personalized, shown before a choice and after
+ * "allow" or "limited", off after "do not collect" and with DNT/GPC. An invalid client or a tool without a slot
+ * shows no ad, and the consent box keeps the analytics-only message.
  */
 export interface AdsConfig {
   /** Publisher ID (ca-pub- followed by 16 digits). Empty: no ads anywhere. */
   client: string;
   /** Display ad unit ID (10 digits) by tool. A tool without one shows no ad. */
   slots: Readonly<Record<string, string>>;
-  /**
-   * localStorage key recording that the visitor chose "allow" in a consent box that mentioned ads (adsMessage).
-   * The analytics choice is shared with pages whose box does not mention ads (and with choices made before ads),
-   * so an allowing visitor without this record is asked once more on a page with ads and sees none until they answer.
-   */
-  consentKey?: string;
+  /** Privacy notice that discloses the ad cookies (AdSense requires one); linked from the consent box with #<page language>. */
+  privacyUrl?: string;
   /** sessionStorage key: this tab came through pages that should stay ad-free for the session (OpenCAD: the portfolio). */
   quietKey?: string;
   /** Whether an entry from this same-host referrer page keeps the tab ad-free (and sets quietKey). */
@@ -82,15 +81,17 @@ const DEFAULT_FORMATS = ['skp', 'step', 'stp', 'p21', 'stpz', 'stpx', 'zip', 'gz
 const DEFAULT_TEXT: ConsentText = {
   label: '방문 통계 설정',
   message: '허용하면 쿠키로 유입·기능 통계를 수집합니다. 거절하면 쿠키 없이 기본 방문 신호만 Google Analytics로 전송합니다. 파일명·내용·입력 주소는 보내지 않습니다. 푸터나 앱 메뉴에서 변경할 수 있습니다.',
-  adsMessage: '허용하면 쿠키로 유입·기능 통계를 수집하고, 파일을 열기 전 시작 화면에 Google 광고(맞춤 광고 아님)를 표시합니다. 거절하면 쿠키 없이 기본 방문 신호만 Google Analytics로 전송하고 광고는 표시하지 않습니다. 파일명·내용·입력 주소는 보내지 않습니다. 푸터나 앱 메뉴에서 변경할 수 있습니다.',
+  adsMessage: '허용하면 쿠키로 유입·기능 통계를 수집합니다. 거절하면 쿠키 없이 기본 방문 신호만 Google Analytics로 전송합니다. 시작 화면의 Google 광고(맞춤 광고 아님)는 선택과 관계없이 표시되며, 광고 빈도 제한과 부정 클릭 방지에 쿠키가 쓰일 수 있습니다. 수집 안 함을 고르면 광고도 표시하지 않습니다. 파일명·내용·입력 주소는 보내지 않습니다. 푸터나 앱 메뉴에서 변경할 수 있습니다.',
+  privacy: '개인정보 처리 안내',
   allow: '허용',
   limited: '거절 (기본 방문만)',
   deny: '수집 안 함',
 };
 const AD_CLIENT = /^ca-pub-\d{16}$/;
 const AD_SLOT = /^\d{10}$/;
-// Ad cookies AdSense may set on the site itself; removed with _ga when the visitor no longer allows cookies.
-const SITE_COOKIE = /^(?:_ga(?:_|$)|__gads$|__gpi$|__eoi$)/;
+// _ga goes when the visitor no longer allows analytics cookies; the ad cookies AdSense may set on the site itself go with "do not collect".
+const GA_COOKIE = /^_ga(?:_|$)/;
+const AD_COOKIE = /^(?:__gads|__gpi|__eoi)$/;
 type AnalyticsWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
 interface Site { host: string; apps: Readonly<Record<string, AnalyticsPage>>; consentKey: string; internalKey: string; formats: ReadonlySet<string>; sourceTool?: (url: URL) => string | null; text: ConsentText; ads?: AdsConfig }
 let site: Site | undefined;
@@ -142,24 +143,9 @@ export function adsContext(): { client: string; slot: string; host: string; tool
   return { client: ads.client, slot: ads.slot, host: site!.host, tool: active!.tool, apps: site!.apps, internal, quietKey: ads.config.quietKey ?? 'ads-quiet.v1', quietReferrer: ads.config.quietReferrer };
 }
 
-function adsKey(): string | undefined {
-  return site?.ads ? site.ads.consentKey ?? 'ads-consent.v1' : undefined;
-}
-
-/** Whether the visitor allowed in a consent box that mentioned ads (AdsConfig.consentKey). */
-function adsAnswered(): boolean {
-  const key = adsKey();
-  try { return !!key && localStorage.getItem(key) === 'granted'; } catch { return false; }
-}
-
-/** An allowing visitor of a page with ads who has not yet seen the ad wording: show the box again. */
-function adsQuestion(): boolean {
-  return consent === 'granted' && !!adsFor() && !adsAnswered();
-}
-
-/** For opencad-site-kit/ads: the visitor allowed cookies in a consent box that mentioned ads, and the page has ads. */
+/** For opencad-site-kit/ads: the page has ads and the visitor did not choose "do not collect" (DNT/GPC never start). */
 export function adsAllowed(): boolean {
-  return !!active && consent === 'granted' && !!adsFor() && adsAnswered();
+  return !!active && consent !== 'denied' && !!adsFor();
 }
 
 /** The visitor's choice on this page: 'granted' | 'limited' | 'denied', or null before a choice or when collection is off. */
@@ -261,8 +247,9 @@ function start(): void {
   pageView();
 }
 
+// The Google tag's ad_storage follows "allow" only; GA's limited mode keeps its cookie-free tag.
 function adStorage(): 'granted' | 'denied' {
-  return adsAllowed() ? 'granted' : 'denied';
+  return consent === 'granted' && adsFor() ? 'granted' : 'denied';
 }
 
 function storedConsent(value: string | null): Consent {
@@ -273,18 +260,9 @@ function choice(): Consent {
   try { return storedConsent(localStorage.getItem(site!.consentKey)); } catch { return null; }
 }
 
-function choose(value: Consent, persist = true, adsWording?: boolean): void {
+function choose(value: Consent, persist = true): void {
   if (persist) {
     try { if (value) localStorage.setItem(site!.consentKey, value); else localStorage.removeItem(site!.consentKey); } catch { /* Session-only choice. */ }
-  }
-  const key = adsKey();
-  const answeredBefore = adsAnswered();
-  // Only "allow" in a box that showed the ad wording counts for ads; any other answer withdraws it.
-  if (persist && key) {
-    try {
-      if (value === 'granted' && adsWording) localStorage.setItem(key, 'granted');
-      else if (value !== 'granted') localStorage.removeItem(key);
-    } catch { /* Session-only choice. */ }
   }
   const previous = consent;
   consent = value;
@@ -293,13 +271,13 @@ function choose(value: Consent, persist = true, adsWording?: boolean): void {
   if (value !== 'granted') {
     for (const cookie of document.cookie.split(';')) {
       const key = cookie.trim().split('=')[0]!;
-      if (SITE_COOKIE.test(key)) {
+      if (GA_COOKIE.test(key) || (value === 'denied' && AD_COOKIE.test(key))) {
         document.cookie = `${key}=; Max-Age=0; path=/; domain=${site!.host}`;
         document.cookie = `${key}=; Max-Age=0; path=/`;
       }
     }
   }
-  if (started && (previous !== value || answeredBefore !== adsAnswered())) {
+  if (started && previous !== value) {
     try {
       const w = window as AnalyticsWindow;
       w.gtag?.('set', fields());
@@ -309,12 +287,8 @@ function choose(value: Consent, persist = true, adsWording?: boolean): void {
   }
   if (collecting) { start(); pageView(); }
   // Do not echo storage events to other tabs or create an extra page_view on a setting change.
-  controls(value === null || adsQuestion());
-  if (previous !== value || answeredBefore !== adsAnswered()) notify();
-}
-
-function notify(): void {
-  for (const listener of [...consentListeners]) { try { listener(consent); } catch { /* An ad never interrupts CAD. */ } }
+  controls(value === null);
+  if (previous !== value) for (const listener of [...consentListeners]) { try { listener(value); } catch { /* An ad never interrupts CAD. */ } }
 }
 
 function controls(expanded: boolean): void {
@@ -334,9 +308,19 @@ function controls(expanded: boolean): void {
   };
   const text = document.createElement('p');
   text.style.margin = '0 0 6px';
-  const adsWording = !!adsFor();
-  text.textContent = adsWording ? copy.adsMessage : copy.message;
-  box.append(text, button(copy.allow, () => choose('granted', true, adsWording)), button(copy.limited, () => choose('limited', true, adsWording)), button(copy.deny, () => choose('denied', true, adsWording)));
+  const ads = adsFor();
+  text.textContent = ads ? copy.adsMessage : copy.message;
+  const privacyUrl = ads?.config.privacyUrl;
+  if (privacyUrl) {
+    // The notice has a section per page language (#ko, #en, …)
+    const link = document.createElement('a');
+    link.href = `${privacyUrl}#${fields().page_language}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = copy.privacy;
+    text.append(' ', link);
+  }
+  box.append(text, button(copy.allow, () => choose('granted')), button(copy.limited, () => choose('limited')), button(copy.deny, () => choose('denied')));
   document.body.append(box);
 }
 
@@ -382,12 +366,6 @@ function initialize(config: AnalyticsConfig, tool: AnalyticsTool): void {
   choose(choice(), false);
   window.addEventListener('storage', (event) => {
     if (event.key === settings.consentKey || event.key === null) choose(event.key === null ? null : storedConsent(event.newValue), false);
-    else if (event.key === adsKey()) {
-      // Answered (or withdrawn) in another tab: follow it without writing anything back.
-      controls(consent === null || adsQuestion());
-      try { (window as AnalyticsWindow).gtag?.('consent', 'update', { ad_storage: adStorage() }); } catch { /* Blocked tag. */ }
-      notify();
-    }
   });
   // App localization replaces the URL and emits a non-bubbling event at #app.
   // Capture it without changing each consumer or trusting event detail as data.

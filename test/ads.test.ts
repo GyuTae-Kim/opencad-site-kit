@@ -11,8 +11,8 @@ const w = window as AdsWindow;
 const consentCommands = (): Record<string, string>[] => (w.dataLayer ?? []).map((entry) => Array.from(entry as ArrayLike<unknown>)).filter((entry) => entry[0] === 'consent').map((entry) => entry[2] as Record<string, string>);
 const script = (): HTMLScriptElement | null => document.getElementById('opencad-adsbygoogle') as HTMLScriptElement | null;
 const click = (text: string): void => [...document.querySelectorAll('button')].find((button) => button.textContent === text)!.click();
-/** 광고 문구가 있는 상자에서 허용한 방문자 */
-const allowAds = (): void => { localStorage.setItem('opencad.analytics-consent.v1', 'granted'); localStorage.setItem('opencad.ads-consent.v1', 'granted'); };
+/** 허용한 방문자(광고는 선택 전·거절에도 보이므로 허용은 Google 태그의 ad_storage에만 다르다) */
+const allowAds = (): void => { localStorage.setItem('opencad.analytics-consent.v1', 'granted'); };
 const box = (): string | null | undefined => document.getElementById('opencad-analytics-choice')?.textContent;
 const listeners: { type: string; listener: EventListenerOrEventListenerObject }[] = [];
 let intersect: (() => void) | undefined;
@@ -76,12 +76,15 @@ describe('start-screen ads', () => {
     expect(consentCommands()[0]).toMatchObject({ ad_storage: 'denied' });
   });
 
-  it('asks first, then shows one non-personalized ad near the screen to a visitor who allows', async () => {
+  it('shows one non-personalized ad near the screen before a choice, and says so in the consent box', async () => {
+    vi.stubGlobal('location', new URL('https://gyutae-kim.github.io/opencad-skp/zh-CN/'));
     const { slot } = await start();
-    expect(slot.hidden).toBe(true);
-    expect(document.getElementById('opencad-analytics-choice')!.textContent).toContain('Google 광고(맞춤 광고 아님)');
-    expect(script()).toBeNull();
-    click('허용');
+    expect(box()).toContain('Google 광고(맞춤 광고 아님)는 선택과 관계없이 표시되며');
+    expect(box()).toContain('수집 안 함을 고르면 광고도 표시하지 않습니다');
+    const privacy = document.querySelector<HTMLAnchorElement>('#opencad-analytics-choice a')!;
+    expect([privacy.textContent, privacy.href, privacy.target]).toEqual(['개인정보 처리 안내', 'https://gyutae-kim.github.io/privacy.html#zh-CN', '_blank']);
+    // 고르기 전: Google Analytics는 아직 없고 광고 자리만 있다
+    expect(consentCommands()).toEqual([]);
     expect(slot.hidden).toBe(false);
     expect(slot.querySelector('.opencad-ad-label')!.textContent).toBe('광고');
     const ins = slot.querySelector('ins.adsbygoogle')!;
@@ -94,7 +97,20 @@ describe('start-screen ads', () => {
     expect(w.adsbygoogle).toHaveLength(1);
     expect(w.adsbygoogle!.requestNonPersonalizedAds).toBe(1);
     expect([(ins as HTMLElement).style.width, (ins as HTMLElement).style.height]).toEqual(['320px', '100px']);
+    click('허용');
     expect(consentCommands()[0]).toMatchObject({ ad_storage: 'granted', ad_user_data: 'denied', ad_personalization: 'denied' });
+    // 고른 뒤에도 같은 광고 그대로(다시 요청하지 않는다)
+    expect(slot.querySelector('ins')).toBe(ins);
+    expect(w.adsbygoogle).toHaveLength(1);
+  });
+
+  it('keeps showing the ad after a limited choice, with the Google tag cookie-free', async () => {
+    localStorage.setItem('opencad.analytics-consent.v1', 'limited');
+    const { slot } = await start();
+    intersect!();
+    expect(slot.hidden).toBe(false);
+    expect(w.adsbygoogle).toHaveLength(1);
+    expect(consentCommands()[0]).toMatchObject({ analytics_storage: 'denied', ad_storage: 'denied' });
   });
 
   it('picks the largest horizontal size that fits the slot', async () => {
@@ -102,20 +118,22 @@ describe('start-screen ads', () => {
     expect([adSize(880), adSize(728), adSize(640), adSize(468), adSize(360), adSize(0)]).toEqual([[728, 90], [728, 90], [468, 60], [468, 60], [320, 100], [320, 100]]);
   });
 
-  it.each(['limited', 'denied'])('shows nothing and requests nothing after %s', async (choice) => {
-    localStorage.setItem('opencad.analytics-consent.v1', choice);
+  it('shows nothing and requests nothing after "do not collect"', async () => {
+    localStorage.setItem('opencad.analytics-consent.v1', 'denied');
     const { slot } = await start();
     intersect?.();
     expect(slot.hidden).toBe(true);
     expect(script()).toBeNull();
     expect(slot.querySelector('ins')).toBeNull();
-    if (choice === 'limited') expect(consentCommands()[0]).toMatchObject({ ad_storage: 'denied' });
+    expect(consentCommands()).toEqual([]);
   });
 
   it.each(['Europe/Berlin', 'Europe/London', 'Europe/Zurich', 'Atlantic/Reykjavik'])('shows no ad and no ad wording in %s', async (zone) => {
     vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: zone } as Intl.ResolvedDateTimeFormatOptions);
     const { slot } = await start();
-    expect(document.getElementById('opencad-analytics-choice')!.textContent).not.toContain('광고');
+    expect(box()).not.toContain('광고');
+    expect(document.querySelector('#opencad-analytics-choice a')).toBeNull();
+    expect(slot.hidden).toBe(true);
     click('허용');
     expect(slot.hidden).toBe(true);
     expect(consentCommands()[0]).toMatchObject({ ad_storage: 'denied' });
@@ -177,63 +195,38 @@ describe('start-screen ads', () => {
     expect(w.adsbygoogle).toHaveLength(1);
   });
 
-  it('removes the ad and its site cookies when the visitor withdraws, and asks again only on a new allow', async () => {
+  it('removes the ad and its site cookies on "do not collect", and asks again only after another choice', async () => {
     allowAds();
     const { ga, slot } = await start();
     intersect!();
     document.cookie = '__gads=ID=private; path=/';
     document.cookie = '__gpi=UID=private; path=/';
+    document.cookie = '_ga=GA1.1.private; path=/';
+    // 거절(기본 방문만): _ga는 지우고 광고와 광고 쿠키는 그대로
     ga.showAnalyticsSettings(); click('거절 (기본 방문만)');
+    expect(slot.hidden).toBe(false);
+    expect(document.cookie).toMatch(/__gads/);
+    expect(document.cookie).not.toMatch(/_ga=/);
+    expect(consentCommands().at(-1)).toMatchObject({ ad_storage: 'denied' });
+    ga.showAnalyticsSettings(); click('수집 안 함');
     expect(slot.hidden).toBe(true);
     expect(slot.querySelector('ins')).toBeNull();
     expect(document.cookie).not.toMatch(/__gads|__gpi/);
-    expect(consentCommands().at(-1)).toMatchObject({ ad_storage: 'denied' });
     ga.showAnalyticsSettings(); click('허용');
     expect(slot.hidden).toBe(false);
     intersect!();
     expect(w.adsbygoogle).toHaveLength(2);
   });
 
-  it('follows a choice made in another tab', async () => {
-    const { slot } = await start();
+  it('follows "do not collect" chosen in another tab (or on the portfolio)', async () => {
     allowAds();
-    window.dispatchEvent(new StorageEvent('storage', { key: 'opencad.analytics-consent.v1', newValue: 'granted' }));
-    window.dispatchEvent(new StorageEvent('storage', { key: 'opencad.ads-consent.v1', newValue: 'granted' }));
-    expect(slot.hidden).toBe(false);
-    expect(document.getElementById('opencad-analytics-choice')).toBeNull();
-    localStorage.removeItem('opencad.ads-consent.v1');
-    window.dispatchEvent(new StorageEvent('storage', { key: 'opencad.ads-consent.v1', newValue: null }));
-    expect(slot.hidden).toBe(true);
-  });
-
-  it('asks an earlier "allow" (portfolio or before ads) once more and shows nothing until answered', async () => {
-    localStorage.setItem('opencad.analytics-consent.v1', 'granted');
     const { slot } = await start();
-    expect(box()).toContain('Google 광고(맞춤 광고 아님)');
-    expect(slot.hidden).toBe(true);
-    expect(consentCommands()[0]).toMatchObject({ analytics_storage: 'granted', ad_storage: 'denied' });
-    click('허용');
-    expect(localStorage.getItem('opencad.ads-consent.v1')).toBe('granted');
-    expect(document.getElementById('opencad-analytics-choice')).toBeNull();
     expect(slot.hidden).toBe(false);
-    expect(consentCommands().at(-1)).toMatchObject({ ad_storage: 'granted' });
-  });
-
-  it('turns the repeated question into a refusal when the visitor declines', async () => {
-    localStorage.setItem('opencad.analytics-consent.v1', 'granted');
-    const { slot } = await start();
-    click('거절 (기본 방문만)');
-    expect(localStorage.getItem('opencad.analytics-consent.v1')).toBe('limited');
-    expect(localStorage.getItem('opencad.ads-consent.v1')).toBeNull();
+    localStorage.setItem('opencad.analytics-consent.v1', 'denied');
+    window.dispatchEvent(new StorageEvent('storage', { key: 'opencad.analytics-consent.v1', newValue: 'denied' }));
     expect(slot.hidden).toBe(true);
-    expect(document.getElementById('opencad-analytics-choice')).toBeNull();
-  });
-
-  it('does not count an "allow" from a box without the ad wording', async () => {
-    vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockReturnValue({ timeZone: 'Europe/Paris' } as Intl.ResolvedDateTimeFormatOptions);
-    await start();
-    click('허용');
-    expect(localStorage.getItem('opencad.ads-consent.v1')).toBeNull();
+    window.dispatchEvent(new StorageEvent('storage', { key: 'opencad.analytics-consent.v1', newValue: 'limited' }));
+    expect(slot.hidden).toBe(false);
   });
 
   it('folds the slot when Google has no ad or the script is blocked', async () => {
