@@ -23,9 +23,31 @@ export interface AnalyticsPage {
 export interface ConsentText {
   label: string;
   message: string;
+  /** message on a page that shows an ad (see AnalyticsConfig.ads) */
+  adsMessage: string;
+  /** link text to AdsConfig.privacyUrl, shown with adsMessage */
+  privacy: string;
   allow: string;
   limited: string;
   deny: string;
+}
+
+/**
+ * Google AdSense on app start screens (opencad-site-kit/ads): never personalized, shown before a choice and after
+ * "allow" or "limited", off after "do not collect" and with DNT/GPC. An invalid client or a tool without a slot
+ * shows no ad, and the consent box keeps the analytics-only message.
+ */
+export interface AdsConfig {
+  /** Publisher ID (ca-pub- followed by 16 digits). Empty: no ads anywhere. */
+  client: string;
+  /** Display ad unit ID (10 digits) by tool. A tool without one shows no ad. */
+  slots: Readonly<Record<string, string>>;
+  /** Privacy notice that discloses the ad cookies (AdSense requires one); linked from the consent box with #<page language>. */
+  privacyUrl?: string;
+  /** sessionStorage key: this tab came through pages that should stay ad-free for the session (OpenCAD: the portfolio). */
+  quietKey?: string;
+  /** Whether an entry from this same-host referrer page keeps the tab ad-free (and sets quietKey). */
+  quietReferrer?: (url: URL) => boolean;
 }
 
 /** Everything that belongs to one site. OpenCAD's values: OPENCAD_ANALYTICS in opencad-site-kit/presets/opencad. */
@@ -50,6 +72,8 @@ export interface AnalyticsConfig {
   sourceTool?: (url: URL) => string | null;
   /** Consent box copy (default Korean). */
   text?: Partial<ConsentText>;
+  /** Start-screen ads (opencad-site-kit/ads). Omitted or empty client: no ads. */
+  ads?: AdsConfig;
 }
 
 const LANGUAGE = 'en|ja|zh-CN|de';
@@ -57,12 +81,19 @@ const DEFAULT_FORMATS = ['skp', 'step', 'stp', 'p21', 'stpz', 'stpx', 'zip', 'gz
 const DEFAULT_TEXT: ConsentText = {
   label: '방문 통계 설정',
   message: '허용하면 쿠키로 유입·기능 통계를 수집합니다. 거절하면 쿠키 없이 기본 방문 신호만 Google Analytics로 전송합니다. 파일명·내용·입력 주소는 보내지 않습니다. 푸터나 앱 메뉴에서 변경할 수 있습니다.',
+  adsMessage: '허용하면 쿠키로 유입·기능 통계를 수집합니다. 거절하면 쿠키 없이 기본 방문 신호만 Google Analytics로 전송합니다. 시작 화면의 Google 광고(맞춤 광고 아님)는 선택과 관계없이 표시되며, 광고 빈도 제한과 부정 클릭 방지에 쿠키가 쓰일 수 있습니다. 수집 안 함을 고르면 광고도 표시하지 않습니다. 파일명·내용·입력 주소는 보내지 않습니다. 푸터나 앱 메뉴에서 변경할 수 있습니다.',
+  privacy: '개인정보 처리 안내',
   allow: '허용',
   limited: '거절 (기본 방문만)',
   deny: '수집 안 함',
 };
+const AD_CLIENT = /^ca-pub-\d{16}$/;
+const AD_SLOT = /^\d{10}$/;
+// _ga goes when the visitor no longer allows analytics cookies; the ad cookies AdSense may set on the site itself go with "do not collect".
+const GA_COOKIE = /^_ga(?:_|$)/;
+const AD_COOKIE = /^(?:__gads|__gpi|__eoi)$/;
 type AnalyticsWindow = Window & { dataLayer?: unknown[]; gtag?: (...args: unknown[]) => void };
-interface Site { host: string; apps: Readonly<Record<string, AnalyticsPage>>; consentKey: string; internalKey: string; formats: ReadonlySet<string>; sourceTool?: (url: URL) => string | null; text: ConsentText }
+interface Site { host: string; apps: Readonly<Record<string, AnalyticsPage>>; consentKey: string; internalKey: string; formats: ReadonlySet<string>; sourceTool?: (url: URL) => string | null; text: ConsentText; ads?: AdsConfig }
 let site: Site | undefined;
 const DEFAULT_FORMAT_SET: ReadonlySet<string> = new Set(DEFAULT_FORMATS);
 let active: { id: string; tool: AnalyticsTool } | undefined;
@@ -77,6 +108,62 @@ let pageReferrer = '';
 let lastPage = '';
 let pageReady = false;
 let internal = false;
+const consentListeners = new Set<(value: Consent) => void>();
+const openListeners = new Set<() => void>();
+
+/**
+ * Time zones of the EEA, the UK and Switzerland, where AdSense needs a certified consent platform (TCF).
+ * The pages do not use one, so these visitors see no ads. A visitor whose clock says otherwise is left to
+ * AdSense's own European regulations message (set up in AdSense, see README "광고").
+ */
+export function europeanTimeZone(zone: string | undefined): boolean {
+  return !!zone && /^(?:Europe\/|Atlantic\/(?:Reykjavik|Canary|Madeira|Azores|Faroe|Faeroe)$|Arctic\/Longyearbyen$)/.test(zone);
+}
+
+function timeZone(): string | undefined {
+  try { return Intl.DateTimeFormat().resolvedOptions().timeZone; } catch { return undefined; }
+}
+
+/** The ad configuration of this page when its tool has a valid ad unit and the visitor's region may see ads. */
+function adsFor(): { client: string; slot: string; config: AdsConfig } | undefined {
+  const config = site?.ads;
+  const slot = active && config?.slots?.[active.tool];
+  if (!config || typeof config.client !== 'string' || !AD_CLIENT.test(config.client) || typeof slot !== 'string' || !AD_SLOT.test(slot)) return undefined;
+  if (europeanTimeZone(timeZone())) return undefined;
+  return { client: config.client, slot, config };
+}
+
+/**
+ * For opencad-site-kit/ads: where an allowing visitor of this page may see an ad, with the visit facts it needs.
+ * undefined when initAnalytics did not start on the published host (local runs, frames, DNT/GPC) or the page has no ads.
+ */
+export function adsContext(): { client: string; slot: string; host: string; tool: AnalyticsTool; apps: Readonly<Record<string, AnalyticsPage>>; internal: boolean; quietKey: string; quietReferrer?: (url: URL) => boolean } | undefined {
+  const ads = active && adsFor();
+  if (!ads) return undefined;
+  return { client: ads.client, slot: ads.slot, host: site!.host, tool: active!.tool, apps: site!.apps, internal, quietKey: ads.config.quietKey ?? 'ads-quiet.v1', quietReferrer: ads.config.quietReferrer };
+}
+
+/** For opencad-site-kit/ads: the page has ads and the visitor did not choose "do not collect" (DNT/GPC never start). */
+export function adsAllowed(): boolean {
+  return !!active && consent !== 'denied' && !!adsFor();
+}
+
+/** The visitor's choice on this page: 'granted' | 'limited' | 'denied', or null before a choice or when collection is off. */
+export function consentChoice(): Consent {
+  return active ? consent : null;
+}
+
+/** Called with the new choice after every change (this tab, the footer/menu box, or another tab). Returns an unsubscribe function. */
+export function onConsentChange(listener: (value: Consent) => void): () => void {
+  consentListeners.add(listener);
+  return () => consentListeners.delete(listener);
+}
+
+/** Called when a file or sample starts opening (beginOpen). Returns an unsubscribe function. */
+export function onOpen(listener: () => void): () => void {
+  openListeners.add(listener);
+  return () => openListeners.delete(listener);
+}
 
 /** Only published app entry paths may become page identities. */
 function publicAppPath(tool: AnalyticsTool, pathname: string): string {
@@ -145,7 +232,8 @@ function start(): void {
   const w = window as AnalyticsWindow;
   w.dataLayer ??= [];
   w.gtag ??= function (..._args: unknown[]): void { w.dataLayer!.push(arguments); };
-  w.gtag('consent', 'default', { analytics_storage: consent === 'granted' ? 'granted' : 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' });
+  // Ad cookies only for an allowing visitor of a page with ads (frequency capping and invalid-click checks); never personalization.
+  w.gtag('consent', 'default', { analytics_storage: consent === 'granted' ? 'granted' : 'denied', ad_storage: adStorage(), ad_user_data: 'denied', ad_personalization: 'denied' });
   w.gtag('js', new Date());
   w.gtag('set', { ...fields(), allow_google_signals: false, allow_ad_personalization_signals: false, ads_data_redaction: true, url_passthrough: false });
   // Configure once per document. Route metadata lives in global set/event parameters.
@@ -157,6 +245,11 @@ function start(): void {
   document.head.append(script);
   started = true;
   pageView();
+}
+
+// The Google tag's ad_storage follows "allow" only; GA's limited mode keeps its cookie-free tag.
+function adStorage(): 'granted' | 'denied' {
+  return consent === 'granted' && adsFor() ? 'granted' : 'denied';
 }
 
 function storedConsent(value: string | null): Consent {
@@ -178,7 +271,7 @@ function choose(value: Consent, persist = true): void {
   if (value !== 'granted') {
     for (const cookie of document.cookie.split(';')) {
       const key = cookie.trim().split('=')[0]!;
-      if (/^_ga(?:_|$)/.test(key)) {
+      if (GA_COOKIE.test(key) || (value === 'denied' && AD_COOKIE.test(key))) {
         document.cookie = `${key}=; Max-Age=0; path=/; domain=${site!.host}`;
         document.cookie = `${key}=; Max-Age=0; path=/`;
       }
@@ -188,12 +281,14 @@ function choose(value: Consent, persist = true): void {
     try {
       const w = window as AnalyticsWindow;
       w.gtag?.('set', fields());
-      w.gtag?.('consent', 'update', { analytics_storage: value === 'granted' ? 'granted' : 'denied' });
+      // Pages without ads keep ad_storage at its denied default.
+      w.gtag?.('consent', 'update', { analytics_storage: value === 'granted' ? 'granted' : 'denied', ...(adsFor() ? { ad_storage: adStorage() } : {}) });
     } catch { /* Blocked tag. */ }
   }
   if (collecting) { start(); pageView(); }
   // Do not echo storage events to other tabs or create an extra page_view on a setting change.
   controls(value === null);
+  if (previous !== value) for (const listener of [...consentListeners]) { try { listener(value); } catch { /* An ad never interrupts CAD. */ } }
 }
 
 function controls(expanded: boolean): void {
@@ -213,7 +308,18 @@ function controls(expanded: boolean): void {
   };
   const text = document.createElement('p');
   text.style.margin = '0 0 6px';
-  text.textContent = copy.message;
+  const ads = adsFor();
+  text.textContent = ads ? copy.adsMessage : copy.message;
+  const privacyUrl = ads?.config.privacyUrl;
+  if (privacyUrl) {
+    // The notice has a section per page language (#ko, #en, …)
+    const link = document.createElement('a');
+    link.href = `${privacyUrl}#${fields().page_language}`;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    link.textContent = copy.privacy;
+    text.append(' ', link);
+  }
   box.append(text, button(copy.allow, () => choose('granted')), button(copy.limited, () => choose('limited')), button(copy.deny, () => choose('denied')));
   document.body.append(box);
 }
@@ -238,7 +344,7 @@ function configured(config: AnalyticsConfig): Site {
   return {
     host: config.host, apps, consentKey: config.consentKey ?? 'analytics-consent.v1', internalKey: config.internalKey ?? 'analytics-internal.v1',
     formats: new Set((config.formats ?? DEFAULT_FORMATS).map((format) => format.toLowerCase())), sourceTool: config.sourceTool,
-    text: { ...DEFAULT_TEXT, ...config.text },
+    text: { ...DEFAULT_TEXT, ...config.text }, ads: config.ads,
   };
 }
 
@@ -307,6 +413,8 @@ export function beginOpen(input: InputKind, format: string): OpenAttempt {
   const startAt = performance.now();
   const params = { input_kind: input, file_format: safeFormat };
   let done = false;
+  // Even without consent: from now on the page may hold a file name (title, tabs), so no new ad requests.
+  for (const listener of [...openListeners]) { try { listener(); } catch { /* An ad never interrupts CAD. */ } }
   send('file_open_start', params);
   return {
     success(): void {

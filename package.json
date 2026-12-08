@@ -87,6 +87,7 @@
     "./pwa/client": "./pwa/client.ts",
     "./analytics": "./analytics/analytics.ts",
     "./analytics/config": "./analytics/config.ts",
+    "./ads": "./analytics/ads.ts",
     "./presets/opencad": {
       "types": "./presets/opencad.d.mts",
       "default": "./presets/opencad.mjs"

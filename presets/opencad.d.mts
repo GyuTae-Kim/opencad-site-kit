@@ -9,5 +9,12 @@ export const OPENCAD_ANALYTICS: {
   consentKey: string;
   internalKey: string;
   apps: Record<OpenCadTool, { path: string; title: string; group: string; site?: boolean }>;
+  ads: {
+    client: string;
+    slots: Record<Exclude<OpenCadTool, 'portfolio'>, string>;
+    privacyUrl: string;
+    quietKey: string;
+    quietReferrer(url: URL): boolean;
+  };
   sourceTool(url: URL): string | null;
 };

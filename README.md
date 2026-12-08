@@ -148,7 +148,8 @@ import 'opencad-site-kit/embed';   // <opencad-viewer>를 등록한다. 번들�
 | `opencad-site-kit/pwa/sw-plugin` | Vite 플러그인 `serviceWorker(options)`: 빌드 끝에 `dist/sw.js`. 미리 담을 목록과 판 이름(내용 지문)을 정하고 워커 본문은 앱이 줍니다(`templateSource(파일)` 또는 함수) |
 | `opencad-site-kit/pwa/client` | 서비스 워커 등록과 새 판 알림, 데스크톱 파일 열기(launchQueue), 공유 받기 주소 인자(브라우저, TypeScript) |
 | `opencad-site-kit/analytics` | 방문 통계(GA4, 고르기 전에는 아무것도 보내지 않음, iframe 안에서는 꺼짐). `initAnalytics(설정, 앱 이름)` — 측정 ID·호스트·공개 경로·제목을 설정으로 받습니다(브라우저, TypeScript) |
-| `opencad-site-kit/presets/opencad` | OpenCAD 사이트의 값: `OPENCAD_ANALYTICS`(통계), `OPENCAD_SITE`(언어 주소 규칙·번역 제외 이름). 다른 사이트는 이 파일을 본보기로 자기 값을 만듭니다 |
+| `opencad-site-kit/ads` | 시작 화면 광고(Google AdSense): `adSlot()`이 돌려준 자리를 시작 화면 끝에 넣습니다. 맞춤 광고 없이, 파일을 열기 전까지, 「수집 안 함」이면 끔 — [광고](#광고)(브라우저, TypeScript) |
+| `opencad-site-kit/presets/opencad` | OpenCAD 사이트의 값: `OPENCAD_ANALYTICS`(통계·광고), `OPENCAD_SITE`(언어 주소 규칙·번역 제외 이름). 다른 사이트는 이 파일을 본보기로 자기 값을 만듭니다 |
 | `opencad-site-kit/analytics/config` | `OPENCAD_ANALYTICS` 다시 내보내기(예전 `GA4_MEASUREMENT_ID`도 남김) |
 | `opencad-site-kit/embed/app` | 앱 쪽 임베드: `acceptEmbeddedFiles(open, { accept })` — iframe에 넣은 앱이 부모 페이지가 넘긴 파일을 연다(브라우저, TypeScript) |
 | `opencad-site-kit/embed` | 호스트 쪽 임베드: `<opencad-viewer>` 요소(의존 없는 한 파일 `embed/opencad-embed.js`) — [docs/EMBED.md](docs/EMBED.md) |
@@ -235,10 +236,13 @@ export default defineConfig({ base: './', plugins: [siteLocalization(site), site
 import { createLanguageMenu } from 'opencad-site-kit/i18n/language-menu';
 import { initAnalytics, beginOpen, trackExport } from 'opencad-site-kit/analytics';
 import { OPENCAD_ANALYTICS } from 'opencad-site-kit/presets/opencad';
+import { adSlot } from 'opencad-site-kit/ads';
 import { canUseServiceWorker, consumeLaunchFiles, registerServiceWorker, whenVisible, type SwContainer } from 'opencad-site-kit/pwa/client';
 import { acceptEmbeddedFiles } from 'opencad-site-kit/embed/app';
 
 initAnalytics(OPENCAD_ANALYTICS, 'step');
+// 시작 화면 끝(소개·안내 글 뒤)에 광고 자리 — 보일 수 없으면 숨은 채로 있다(아래 "광고")
+startScreen.append(adSlot());
 if (import.meta.env.PROD && canUseServiceWorker(location, navigator))
   void registerServiceWorker(navigator.serviceWorker as unknown as SwContainer, new URL('sw.js', document.baseURI), (apply) => offerUpdate(apply), undefined, { onVisible: whenVisible });
 consumeLaunchFiles((files) => openFiles(files));
@@ -250,6 +254,58 @@ iframe 안에서는 `initAnalytics`가 아무것도 하지 않고 `canUseService
 그 사이트 방문을 OpenCAD 통계에 섞지 않습니다). `acceptEmbeddedFiles`는 `<html data-embedded>`를 달아 앱이 넣은 화면에서만 숨길 것을 CSS로 가릴 수 있게 합니다.
 
 네 앱에 처음 적용하는 순서와 앱마다 바꿀 것은 [docs/ADOPTION.md](docs/ADOPTION.md)에 있습니다.
+
+## 광고
+
+앱 시작 화면 끝(파일을 열기 전 화면의 소개·안내 글 뒤)에 Google AdSense 디스플레이 광고 하나를 둡니다. 앱은 자리만 넣고, 보일지·언제 요청할지는 이 도구가 정합니다.
+
+```ts
+import { initAnalytics } from 'opencad-site-kit/analytics';
+import { adSlot } from 'opencad-site-kit/ads';
+initAnalytics(OPENCAD_ANALYTICS, 'step');   // 광고 설정도 여기(OPENCAD_ANALYTICS.ads)에서 읽는다
+startScreen.append(adSlot());              // 늘 같은 요소. 보일 수 없으면 hidden
+```
+
+광고가 보이는 때는 아래를 모두 갖춘 때뿐입니다.
+
+- `initAnalytics`가 배포 호스트의 https 페이지에서 시작했다(로컬 개발·iframe 안·DNT/GPC 브라우저는 통계와 같이 꺼짐)
+- 설정 `ads.client`(게시자 ID `ca-pub-` + 16자리)와 이 앱의 `ads.slots[앱 이름]`(광고 단위 ID 10자리)이 있다
+- 방문자가 **수집 안 함**을 고르지 않았다. 고르기 전·허용·거절(기본 방문만)에는 보이고, 동의 상자가 광고 문구(`adsMessage`)로 그렇게 알린다
+- 유럽(EEA·영국·스위스) 시간대가 아니다. 이 페이지들은 AdSense가 그 지역에 요구하는 인증 동의 플랫폼(TCF)을 쓰지 않는다
+- 소유자·QA 방문(`internalKey`)이 아니다 — 자기 광고를 누르지 않게
+- 포트폴리오를 거쳐 온 탭이 아니다. 같은 호스트의 앞 페이지가 `quietReferrer`에 맞으면 그 탭은 세션 동안(`sessionStorage`의 `quietKey`) 광고가 없다.
+  OpenCAD는 포트폴리오의 홈·프로젝트·연구·노트·연락 쪽이고, 포트폴리오도 그 쪽을 보여 줄 때 같은 키를 남긴다
+- 파일을 연 적이 없다(`beginOpen`). 주소에 열 파일(`?open=`·`?name=`·`?shared=`)이나 화면 상태(`#view=` 등)가 있어도 보이지 않는다
+
+요청과 표시:
+
+- 자리가 화면 가까이(200px) 올 때 한 번 요청합니다. 새로 고침하지 않습니다. 맞춤 광고는 쓰지 않습니다(`requestNonPersonalizedAds = 1`).
+- 크기는 자리 폭에 맞는 가로형(728×90 · 468×60 · 320×100)으로, 높이를 미리 잡아 광고가 늦게 와도 화면이 밀리지 않습니다.
+- 채울 광고가 없거나(`data-ad-status="unfilled"`) 스크립트가 막히면(오류, 10초 안에 처리되지 않음 — 중국 본토·차단 확장) 자리를 접습니다.
+- 파일을 열기 시작하면 아직 요청하지 않은 자리는 접고 새 요청을 하지 않습니다. 이미 받은 광고는 시작 화면과 같이 숨을 뿐입니다.
+  파일을 연 뒤의 창 제목·탭 이름(파일명)이 광고 요청에 실리지 않습니다.
+- 라벨은 「광고」(앱 사전이 언어별로 옮깁니다). 메뉴·버튼과 다른 모양이고, 시작 화면의 마지막에 두어 파일 열기 단추와 떨어집니다.
+
+동의와 쿠키:
+
+- 광고는 동의를 받아야 하는 맞춤 광고가 아니므로(유럽 제외) 고르기 전에도 보입니다. 방문 통계(Google Analytics)는 지금처럼 고르기 전에는 아무것도 보내지 않습니다.
+- 광고가 있는 페이지의 동의 상자는 `text.adsMessage`를 보입니다: 광고는 선택과 관계없이 표시되고(맞춤 광고 아님), 광고 빈도 제한·부정 클릭 방지에 쿠키가 쓰일 수 있으며, 수집 안 함을 고르면 광고도 끈다.
+  `ads.privacyUrl`이 있으면 끝에 `text.privacy` 링크(페이지 언어의 `#ko`·`#en`·…)를 붙입니다. 광고가 없는 페이지·유럽 시간대는 `text.message` 그대로입니다.
+- 애드센스 정책상 광고 쿠키를 알리는 개인정보 처리 안내가 사이트에 있어야 합니다(OpenCAD: `https://gyutae-kim.github.io/privacy.html`, 포트폴리오 저장소).
+- Google 태그 동의 `ad_storage`는 허용한 방문자에게만 `granted`입니다. `ad_user_data`·`ad_personalization`은 늘 `denied`입니다.
+- 수집 안 함을 고르면 광고를 지우고 사이트 쿠키 `__gads`·`__gpi`·`__eoi`를 지웁니다(거절은 `_ga`만 지움). 다른 탭이나 같은 호스트의 다른 페이지(포트폴리오)에서 바꾼 선택도 따릅니다.
+- 앱 사전에는 `광고`, `adsMessage`, `개인정보 처리 안내` 원문의 번역을 둡니다.
+
+AdSense 계정에서 할 일(사이트 소유자):
+
+1. 사이트 `gyutae-kim.github.io`를 추가하고 소유 확인은 `ads.txt`로 합니다. 파일은 사이트 뿌리(`https://gyutae-kim.github.io/ads.txt` — 포트폴리오 저장소)에 둡니다.
+   개인정보 처리 안내(`privacy.html`)도 같은 저장소에 먼저 올립니다.
+2. 디스플레이 광고 단위를 앱마다 하나씩(반응형) 만들고, 게시자 ID와 광고 단위 ID를 `presets/opencad.mjs`의 `OPENCAD_ANALYTICS.ads`에 넣어 판을 냅니다.
+3. **자동 광고는 끕니다.** 스크립트 주소에 게시자 ID가 들어가므로, 켜 두면 Google이 작업 화면을 포함해 화면 아무 곳에나 광고를 넣습니다.
+4. 개인 정보 보호 및 메시지 → **유럽 규정 메시지**를 켭니다. 시간대로 거르지 못한 유럽 방문자에게 Google의 인증 동의 메시지가 뜹니다.
+5. 차단 관리에서 민감한 광고 분류(도박 등)를 필요한 만큼 막습니다.
+
+개발 중에는 로컬 주소에 `#ads-preview`를 붙이면 Google에 요청하지 않고 자리와 크기만 보입니다(`http://localhost:5173/#ads-preview`).
 
 ## 다른 사이트에서 쓰기
 
@@ -287,6 +343,7 @@ initAnalytics({
 | `routes.site`(`root`, `sections`) | 언어를 앞머리로 두는 사이트 쪽 | 없음 |
 | `untranslated` | `sourceMessage`가 거꾸로 찾지 않을 이름 | 없음 |
 | `AnalyticsConfig`(`measurementId`·`host`·`apps` 필수, `consentKey`·`internalKey`·`formats`·`sourceTool`·`text`) | `initAnalytics` | 통계를 켜지 않음 |
+| `AnalyticsConfig.ads`(`client`·`slots`, `privacyUrl`·`quietKey`·`quietReferrer`) | `adSlot` | 광고 없음 |
 
 언어는 아직 한국어·영어·일본어·중국어(간체)·독일어 다섯 가지로 정해져 있습니다(사전 열쇠는 한국어 원문).
 
