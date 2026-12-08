@@ -65,7 +65,7 @@ afterEach(() => {
 });
 
 describe('start-screen ads', () => {
-  it('stays off with the shipped preset (no publisher ID) and keeps the analytics-only consent text', async () => {
+  it('stays off with the shipped preset (publisher only, no ad units yet) and keeps the analytics-only consent text', async () => {
     const { slot } = await start('skp', { ...OPENCAD_ANALYTICS, measurementId: 'G-TEST123' });
     expect(slot.hidden).toBe(true);
     expect(document.getElementById('opencad-analytics-choice')!.textContent).not.toContain('광고');

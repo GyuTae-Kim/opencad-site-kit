@@ -38,12 +38,13 @@ export const OPENCAD_ANALYTICS = {
     skp: { path: '/opencad-skp/', title: 'OpenCAD | SKP 뷰어', group: 'OpenCAD 앱' },
   },
   /**
-   * 시작 화면 광고(opencad-site-kit/ads — README "광고"). 개인 AdSense 게시자 ID와 앱별 디스플레이 광고 단위 ID를 넣으면 켜진다.
-   * 비어 있으면 광고가 없고 동의 상자도 방문 통계 문구 그대로다. 포트폴리오(portfolio)에는 광고 단위를 두지 않는다.
+   * 시작 화면 광고(opencad-site-kit/ads — README "광고"). 개인 AdSense 게시자 ID와 앱별 디스플레이 광고 단위 ID가 있으면 켜진다.
+   * 사이트 승인 뒤 만드는 광고 단위 ID(slots)가 비어 있으면 광고가 없고 동의 상자도 방문 통계 문구 그대로다. 포트폴리오(portfolio)에는 광고 단위를 두지 않는다.
    * 선택 전·허용·거절에는 보이고 수집 안 함·DNT/GPC·유럽 시간대에는 보이지 않는다.
    */
   ads: {
-    client: '',
+    /** 개인 AdSense 계정(사이트 gyutae-kim.github.io — 포트폴리오 저장소의 ads.txt와 같은 게시자) */
+    client: 'ca-pub-9563144675568922',
     slots: { dwgdxf: '', nc: '', step: '', skp: '' },
     /** 광고 쿠키를 알리는 개인정보 처리 안내(포트폴리오 저장소 src/privacy.html, 언어마다 #ko·#en·#ja·#zh-CN·#de) */
     privacyUrl: 'https://gyutae-kim.github.io/privacy.html',
