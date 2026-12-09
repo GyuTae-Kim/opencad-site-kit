@@ -155,6 +155,7 @@ import 'opencad-site-kit/embed';   // <opencad-viewer>를 등록한다. 번들�
 | `opencad-site-kit/analytics/config` | `OPENCAD_ANALYTICS` 다시 내보내기(예전 `GA4_MEASUREMENT_ID`도 남김) |
 | `opencad-site-kit/embed/app` | 앱 쪽 임베드: `acceptEmbeddedFiles(open, { accept })` — iframe에 넣은 앱이 부모 페이지가 넘긴 파일을 연다(브라우저, TypeScript) |
 | `opencad-site-kit/embed` | 호스트 쪽 임베드: `<opencad-viewer>` 요소(의존 없는 한 파일 `embed/opencad-embed.js`) — [docs/EMBED.md](docs/EMBED.md) |
+| `opencad-site-kit/open-url` | 시작 주소 `?open=<파일 주소>` 규칙: 같은 사이트와 다른 사이트의 https 공개 파일(받기 전 확인), GitHub 파일 쪽 주소 바꾸기, 받기 설정·넘겨진 끝 주소 검사, 공유 링크 — [파일 주소로 열기](#파일-주소로-열기)(브라우저, TypeScript) |
 | `opencad-site-kit/perf/*` | 모바일 성능 비교(압축해서 주는 미리 보기 서버, Lighthouse 결과 가운데값 표, 앱 예산 파일과 견주는 성능 예산 검사) |
 | `opencad-site` 명령 | 앱 npm 스크립트가 부르는 명령(아래) |
 
@@ -409,6 +410,28 @@ AdSense 계정에서 할 일(사이트 소유자):
 5. 차단 관리에서 민감한 광고 분류(도박 등)를 필요한 만큼 막습니다.
 
 개발 중에는 로컬 주소에 `#ads-preview`를 붙이면 Google에 요청하지 않고 자리와 크기만 보입니다(`http://localhost:5173/#ads-preview`).
+
+## 파일 주소로 열기
+
+앱 주소 뒤에 `?open=<파일 주소>`를 붙이면 그 파일을 바로 엽니다. 포럼·메신저에 「이 파일 보기」 링크로 붙이는 꼴입니다.
+
+```ts
+import { openUrlFinalAllowed, openUrlInit, openUrlLink, resolveOpenUrl } from 'opencad-site-kit/open-url';
+
+const target = resolveOpenUrl(new URLSearchParams(location.search).get('open'), location.href);
+if (target.ok && (!target.crossOrigin || (await askUser(target.host, target.url)))) {
+  const res = await fetch(target.url, { signal, ...openUrlInit(target) });
+  if (!openUrlFinalAllowed(res.url, target, location.href)) throw new Error('…');
+  // 받은 파일 열기. 공유 링크는 openUrlLink(location.href, target.url)
+}
+```
+
+- 같은 사이트 파일은 지금처럼 받습니다(개발 서버의 `http://localhost`도).
+- 다른 사이트는 **https만** 받고, 앱이 받기 전에 확인 창으로 사이트 이름(`host`)과 주소를 보입니다. 사용자가 고른 뒤에만 받습니다.
+  받기는 쿠키와 보낸 쪽 주소 없이 브라우저가 그 사이트에서 직접 합니다(OpenCAD 서버를 거치지 않음). 그 사이트가 다른 사이트의 읽기(CORS)를 막으면 받지 못합니다.
+- GitHub 파일 쪽 주소(`github.com/<소유자>/<저장소>/blob/<브랜치>/<경로>`)는 원본 파일 주소(`raw.githubusercontent.com/…`)로 바꿉니다.
+- `file:`·`data:`·`javascript:` 주소, 다른 사이트의 http 주소, 사용자 이름·암호가 든 주소는 받지 않습니다(`reason`: `scheme`·`insecure`·`credentials`, 빈 값 `empty`, 읽지 못하는 주소 `invalid`).
+- 넘겨진(redirect) 끝 주소: 같은 사이트에서 시작했으면 같은 사이트만, 다른 사이트에서 시작했으면 https면 됩니다.
 
 ## 다른 사이트에서 쓰기
 
