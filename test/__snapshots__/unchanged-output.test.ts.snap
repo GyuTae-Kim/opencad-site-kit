@@ -1,0 +1,48 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`apps without tool pages build the same output > manifest and its link in public/ and index.html 1`] = `
+{
+  ".nojekyll": "e3b0c44298fc1c14",
+  "apple-touch-icon.png": "ec7d54fd847577c2",
+  "assets/index-#.js": "(bundle)",
+  "assets/index-#.js.map": "(bundle)",
+  "de/index.html": "0f87431ae576d874",
+  "de/manifest.webmanifest": "5dd8c994d180c9ec",
+  "en/index.html": "bb1001ba68ba9121",
+  "en/manifest.webmanifest": "ca3e43cb0ef57511",
+  "favicon.svg": "900fbe934249ad12",
+  "icon-192.png": "cdf3cefe7ec6253d",
+  "index.html": "748a06cc6477376d",
+  "ja/index.html": "70e63a2c8a543364",
+  "ja/manifest.webmanifest": "6a5d6f134837ff47",
+  "manifest.webmanifest": "34f5b973885fbd6b",
+  "og-opencad.jpg": "e9952d3427f1e4c5",
+  "sitemap.xml": "aa2567764af661e6",
+  "sw.js": "45e1380255364cbe",
+  "zh-CN/index.html": "bde8e2f19d0cac58",
+  "zh-CN/manifest.webmanifest": "d19f8bf50b4ed4ef",
+}
+`;
+
+exports[`apps without tool pages build the same output > manifest built from a source outside public/ and linked from the metadata 1`] = `
+{
+  "apple-touch-icon.png": "ec7d54fd847577c2",
+  "assets/index-#.js": "(bundle)",
+  "assets/index-#.js.map": "(bundle)",
+  "de/index.html": "1e5eeef2c202c308",
+  "de/manifest.webmanifest": "5dd8c994d180c9ec",
+  "en/index.html": "4fbbcef147c58110",
+  "en/manifest.webmanifest": "ca3e43cb0ef57511",
+  "favicon.svg": "900fbe934249ad12",
+  "icon-192.png": "cdf3cefe7ec6253d",
+  "index.html": "e0042ede6db8fc2e",
+  "ja/index.html": "5d0056216d7e6827",
+  "ja/manifest.webmanifest": "6a5d6f134837ff47",
+  "manifest.webmanifest": "34f5b973885fbd6b",
+  "og-opencad.jpg": "e9952d3427f1e4c5",
+  "sitemap.xml": "aa2567764af661e6",
+  "sw.js": "45e1380255364cbe",
+  "zh-CN/index.html": "f8257869cbcb3f7e",
+  "zh-CN/manifest.webmanifest": "d19f8bf50b4ed4ef",
+}
+`;

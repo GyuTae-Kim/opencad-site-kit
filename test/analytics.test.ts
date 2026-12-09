@@ -404,3 +404,64 @@ describe('owner and QA visits', () => {
     expect(ga.internalTraffic('?utm_source=newsletter', '#ga-internal=maybe', 'k')).toBe(false);
   });
 });
+
+describe('tool pages inside an app (AnalyticsPage.pages)', () => {
+  const tool = '/opencad-dwgdxf/dwg-version-converter/';
+  beforeEach(() => { localStorage.setItem('opencad.analytics-consent.v1', 'granted'); });
+
+  it.each(['ko', 'en', 'ja', 'zh-CN', 'de'])('counts the DWG version converter (%s) as dwgdxf with its own public address and title', async (language) => {
+    const path = tool + (language === 'ko' ? '' : language + '/');
+    vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}?open=private.dwg#secret`));
+    const ga = await import('../analytics/analytics');
+    ga.initAnalytics(TEST_SITE, 'dwgdxf');
+    ga.beginOpen('local', 'dwg').success();
+    ga.trackExport('dwg');
+    expect(events().map(entry => entry[1])).toEqual(['page_view', 'file_open_start', 'file_open_success', 'export_complete']);
+    for (const event of events()) expect(event[2]).toMatchObject({ tool: 'dwgdxf', page_location: `https://gyutae-kim.github.io${path}`, page_language: language, page_title: 'OpenCAD | DWG 버전 변환', content_group: 'OpenCAD 앱' });
+    expect(JSON.stringify(commands())).not.toMatch(/private\.dwg|#secret|open=/);
+  });
+
+  it.each([
+    [tool + 'index.html', tool, 'ko'],
+    [tool + 'en', tool + 'en/', 'en'],
+    [tool + 'de/index.html', tool + 'de/', 'de'],
+    [tool + 'fr/', '/opencad-dwgdxf/', 'ko'],
+    [tool + 'customer-secret.dwg', '/opencad-dwgdxf/', 'ko'],
+    ['/opencad-dwgdxf/dwg-version-converterx/', '/opencad-dwgdxf/', 'ko'],
+  ])('normalizes %s to a known entry without collecting arbitrary paths', async (pathname, path, language) => {
+    vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${pathname}`));
+    const ga = await import('../analytics/analytics');
+    ga.initAnalytics(TEST_SITE, 'dwgdxf');
+    expect(events()[0]![2]).toMatchObject({ page_location: `https://gyutae-kim.github.io${path}`, page_language: language, page_title: path === '/opencad-dwgdxf/' ? 'OpenCAD | DWG/DXF 캐드' : 'OpenCAD | DWG 버전 변환' });
+    expect(JSON.stringify(commands())).not.toMatch(/customer-secret|converterx|fr\//);
+  });
+
+  it('follows a language switch on the tool page and keeps the app pages as they were', async () => {
+    const root = document.createElement('div'); document.body.append(root);
+    vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${tool}`));
+    const ga = await import('../analytics/analytics');
+    ga.initAnalytics(TEST_SITE, 'dwgdxf');
+    vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${tool}ja/`));
+    root.dispatchEvent(new CustomEvent('languagechange'));
+    expect(events().map(entry => (entry[2] as Record<string, string>).page_location)).toEqual([`https://gyutae-kim.github.io${tool}`, `https://gyutae-kim.github.io${tool}ja/`]);
+    expect(events()[1]![2]).toMatchObject({ page_language: 'ja', page_title: 'OpenCAD | DWG 버전 변환', page_referrer: `https://gyutae-kim.github.io${tool}` });
+  });
+
+  it('sends viewer_open with the app for a link to its tool page', async () => {
+    vi.stubGlobal('location', new URL('https://gyutae-kim.github.io/opencad-step/'));
+    const ga = await import('../analytics/analytics');
+    ga.initAnalytics(TEST_SITE, 'step');
+    const link = (href: string) => { const a = document.createElement('a'); a.href = href; a.addEventListener('click', event => event.preventDefault()); document.body.append(a); a.click(); };
+    link(`https://gyutae-kim.github.io${tool}`); link('https://gyutae-kim.github.io/opencad-dwgdxf/samples/a.dxf');
+    expect(events().slice(1).map(entry => [entry[1], (entry[2] as Record<string, string>).target_tool])).toEqual([['viewer_open', 'dwgdxf']]);
+  });
+
+  it('starts nothing when an inner page is not under its app', async () => {
+    vi.stubGlobal('location', new URL('https://gyutae-kim.github.io/opencad-dwgdxf/'));
+    const ga = await import('../analytics/analytics');
+    const apps = { ...TEST_SITE.apps, dwgdxf: { ...TEST_SITE.apps.dwgdxf, pages: [{ path: '/elsewhere/' }] } };
+    ga.initAnalytics({ ...TEST_SITE, apps }, 'dwgdxf');
+    expect(commands()).toEqual([]);
+    expect(document.getElementById('opencad-analytics-choice')).toBeNull();
+  });
+});

@@ -6,6 +6,7 @@
 let siteMetadata = null;
 let siteRoutes = null;
 let routeInput = null;
+let pageInput = [];
 let keepNames = [];
 const ROOT = /^\/(?:.*\/)?$/;
 function checkRoot(path, what) {
@@ -15,15 +16,21 @@ function checkRoot(path, what) {
 /**
  * 이 앱의 사이트 정보(site/metadata.json)와 주소 규칙. 주소 계산(currentLanguage·languageUrl)과 metadataForLanguage가 쓴다.
  * routes를 주지 않으면 metadata.url의 경로 하나만 앱 뿌리로 본다(언어 페이지는 그 아래 en/ …). 같은 사이트 정보로 다시 부를 때
- * (빌드의 defineSite 등) routes·untranslated를 빼면 앞서 준 것을 그대로 둔다.
+ * (빌드의 defineSite 등) routes·untranslated·pageRoots를 빼면 앞서 준 것을 그대로 둔다.
+ * pageRoots: 앱 안 도구 쪽의 뿌리(/opencad-dwgdxf/dwg-version-converter/ — 언어 쪽은 그 아래 한 단계). routes.apps에 더해 같게 다룬다.
+ * defineSite가 pages 설정으로 넘긴다.
  */
-export function configureI18n({ metadata, routes, untranslated }) {
+export function configureI18n({ metadata, routes, untranslated, pageRoots }) {
   if (!metadata || typeof metadata.url !== 'string') throw new Error('configureI18n: metadata.url is required.');
   const own = new URL(metadata.url).pathname;
   const again = siteMetadata?.url === metadata.url;
   const given = routes ?? (again ? routeInput : null) ?? { apps: [own] };
   untranslated ??= again ? keepNames : [];
+  pageRoots ??= again ? pageInput : [];
+  if (!Array.isArray(pageRoots)) throw new Error('configureI18n: pageRoots must be a list of paths.');
+  const pages = pageRoots.map(path => checkRoot(path, 'pageRoots'));
   const apps = (given.apps ?? []).map(path => checkRoot(path, 'routes.apps'));
+  for (const path of pages) if (!apps.includes(path)) apps.push(path);
   const aliases = Object.entries(given.aliases ?? {}).map(([from, to]) => [checkRoot(from, 'routes.aliases'), checkRoot(to, 'routes.aliases')]);
   let site = null;
   if (given.site) {
@@ -34,7 +41,8 @@ export function configureI18n({ metadata, routes, untranslated }) {
   if (!Array.isArray(untranslated) || !untranslated.every(name => typeof name === 'string')) throw new Error('configureI18n: untranslated must be a list of names.');
   siteMetadata = metadata;
   routeInput = given;
-  siteRoutes = { apps, aliases, site };
+  pageInput = pages;
+  siteRoutes = { apps, aliases, site, own };
   keepNames = untranslated.map(name => name.trim());
   reverse = null;
 }
@@ -123,11 +131,19 @@ export function currentLanguage(url) {
 }
 const LANGUAGE_SEGMENT = 'en|ja|zh-CN|de';
 const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-/** 앱 뿌리(언어는 그 아래 한 단계)에 맞는 지금 경로. 이 컴퓨터(개발 서버)에서는 사이트 규칙이 없으면 "/"도 앱 뿌리로 본다 */
+/**
+ * 앱 뿌리(언어는 그 아래 한 단계)에 맞는 지금 경로. 가장 긴 뿌리부터 본다(앱 안 도구 쪽 /app/tool/이 앱 뿌리 /app/보다 먼저).
+ * 이 컴퓨터(개발 서버)에서는 사이트 규칙이 없으면 "/"도 앱 뿌리로 보고, 이 앱 안의 도구 쪽은 "/" 아래(/tool/)에서도 찾는다.
+ */
 function appRoute(pathname, local) {
-  const { apps, aliases, site } = siteRoutes;
+  const { apps, aliases, site, own } = siteRoutes;
   const roots = [...apps.map(path => [path, path]), ...aliases];
   if (local && !site && !roots.some(([path]) => path === '/')) roots.push(['/', '/']);
+  if (local) for (const path of apps) {
+    const inner = path !== own && path.startsWith(own) ? '/' + path.slice(own.length) : null;
+    if (inner && !roots.some(([root]) => root === inner)) roots.push([inner, inner]);
+  }
+  roots.sort((a, b) => b[0].length - a[0].length);
   for (const [path, target] of roots)
     if (new RegExp('^' + escapeRegExp(path) + '(?:' + LANGUAGE_SEGMENT + ')?\\/?(?:index\\.html)?$').test(pathname)) return target;
   return null;
@@ -158,8 +174,8 @@ export function translateData(value, language) {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([key,item]) => [key,translateData(item,language)]));
   return value;
 }
-export function metadataForLanguage(language = 'ko') {
-  const metadata = site();
+/** 사이트 정보(metadata를 주면 그것 — 앱 안 도구 쪽의 사이트 정보)를 language로 옮기고 주소는 그 언어 쪽으로 */
+export function metadataForLanguage(language = 'ko', metadata = site()) {
   const data = translateData(metadata, language);
   data.url = languageUrl(metadata.url, language);
   data.language = language;

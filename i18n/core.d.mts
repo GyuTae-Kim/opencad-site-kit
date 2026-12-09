@@ -18,6 +18,11 @@ export interface I18nOptions {
   routes?: SiteRoutes;
   /** 번역문에서 한국어 원문을 거꾸로 찾지 않을 이름(사이트·사람 이름 등) */
   untranslated?: string[];
+  /**
+   * 앱 안 도구 쪽의 뿌리(/opencad-dwgdxf/dwg-version-converter/ — 언어 쪽은 그 아래 한 단계). routes.apps에 더해 같게 다룬다.
+   * defineSite가 pages 설정으로 넘긴다. 같은 사이트 정보로 다시 부를 때 빼면 앞서 준 것을 그대로 둔다
+   */
+  pageRoots?: string[];
 }
 export function configureI18n(options: I18nOptions): void;
 export const languages: Language[];
@@ -29,4 +34,5 @@ export function translate(value: string, language?: string, uiParameters?: boole
 export function currentLanguage(url: string): string;
 export function languageUrl(url: string, language?: string): string;
 export function translateData<T>(value: T, language: string): T;
-export function metadataForLanguage(language?: string): any;
+/** 사이트 정보(metadata를 주면 그것 — 앱 안 도구 쪽의 사이트 정보)를 language로 옮기고 주소는 그 언어 쪽으로 */
+export function metadataForLanguage(language?: string, metadata?: SiteMetadataInput): any;

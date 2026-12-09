@@ -8,7 +8,7 @@ export const OPENCAD_ANALYTICS: {
   host: string;
   consentKey: string;
   internalKey: string;
-  apps: Record<OpenCadTool, { path: string; title: string; group: string; site?: boolean }>;
+  apps: Record<OpenCadTool, { path: string; title: string; group: string; site?: boolean; pages?: readonly { path: string; title?: string }[] }>;
   ads: {
     client: string;
     slots: Record<Exclude<OpenCadTool, 'portfolio'>, string>;

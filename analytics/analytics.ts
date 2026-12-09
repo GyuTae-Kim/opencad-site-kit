@@ -18,6 +18,20 @@ export interface AnalyticsPage {
   group?: ContentGroup;
   /** A routed site: pages are reported with trackPage, including the first one. */
   site?: boolean;
+  /**
+   * Pages inside this app with their own language pages (tool pages, e.g. /opencad-dwgdxf/dwg-version-converter/ and its /en/ …).
+   * Counted as this tool: page_location keeps the page's public path and language, page_title is its own title (default: the app's),
+   * and links to them send viewer_open with this tool.
+   */
+  pages?: readonly AnalyticsInnerPage[];
+}
+
+/** A page inside an app (AnalyticsPage.pages). */
+export interface AnalyticsInnerPage {
+  /** Public entry path under the app path, ending in "/". Language pages are one level below it. */
+  path: string;
+  /** Public page title (default: the app's title). */
+  title?: string;
 }
 
 export interface ConsentText {
@@ -165,9 +179,21 @@ export function onOpen(listener: () => void): () => void {
   return () => openListeners.delete(listener);
 }
 
-/** Only published app entry paths may become page identities. */
+const escapeRegExp = (text: string): string => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/** The inner page (AnalyticsPage.pages) whose entry or language entry this path is, if any. */
+function innerPage(tool: AnalyticsTool, pathname: string): AnalyticsInnerPage | undefined {
+  return site!.apps[tool]!.pages?.find((page) => new RegExp(`^${escapeRegExp(page.path)}(?:(?:${LANGUAGE})(?:\\/(?:index\\.html)?)?|index\\.html)?$`).test(pathname));
+}
+
+/** The entry path a public path belongs to: an inner page of the app, or the app itself. */
+function entryRoot(tool: AnalyticsTool, pathname: string): string {
+  return innerPage(tool, pathname)?.path ?? site!.apps[tool]!.path;
+}
+
+/** Only published app entry paths (and the app's inner pages) may become page identities. */
 function publicAppPath(tool: AnalyticsTool, pathname: string): string {
-  const root = site!.apps[tool]!.path;
+  const root = entryRoot(tool, pathname);
   if (!pathname.startsWith(root)) return root;
   const language = pathname.slice(root.length).match(new RegExp(`^(${LANGUAGE})(?:\\/(?:index\\.html)?)?$`))?.[1];
   return language ? `${root}${language}/` : root;
@@ -205,7 +231,7 @@ function referrer(): string {
 }
 
 function fields(): Record<string, string> {
-  const root = site!.apps[active!.tool]!.path;
+  const root = entryRoot(active!.tool, pagePath);
   const relative = pagePath.startsWith(root) ? pagePath.slice(root.length) : pagePath.replace(/^\//, '');
   const pageLanguage = relative.match(new RegExp(`^(${LANGUAGE})(?:\\/|$)`))?.[1] ?? 'ko';
   return { tool: active!.tool, page_title: pageTitle, content_group: pageGroup, page_language: pageLanguage, page_location: `https://${site!.host}${pagePath}${consent === 'granted' ? campaignQuery(location.search) : ''}`, page_referrer: consent === 'granted' ? pageReferrer : '', ...(internal ? { traffic_type: 'internal' } : {}) };
@@ -340,7 +366,10 @@ export function initAnalytics(config: AnalyticsConfig, tool: AnalyticsTool): voi
 function configured(config: AnalyticsConfig): Site {
   if (!config || typeof config !== 'object') throw new Error('initAnalytics: a site configuration is required.');
   const apps = config.apps ?? {};
-  for (const page of Object.values(apps)) if (typeof page?.path !== 'string' || !/^\/(?:.*\/)?$/.test(page.path) || typeof page.title !== 'string') throw new Error('initAnalytics: each app needs a path ending in "/" and a title.');
+  for (const page of Object.values(apps)) {
+    if (typeof page?.path !== 'string' || !/^\/(?:.*\/)?$/.test(page.path) || typeof page.title !== 'string') throw new Error('initAnalytics: each app needs a path ending in "/" and a title.');
+    for (const inner of page.pages ?? []) if (typeof inner?.path !== 'string' || !/\/$/.test(inner.path) || inner.path === page.path || !inner.path.startsWith(page.path) || (inner.title !== undefined && typeof inner.title !== 'string')) throw new Error('initAnalytics: an inner page needs a path under its app ending in "/".');
+  }
   return {
     host: config.host, apps, consentKey: config.consentKey ?? 'analytics-consent.v1', internalKey: config.internalKey ?? 'analytics-internal.v1',
     formats: new Set((config.formats ?? DEFAULT_FORMATS).map((format) => format.toLowerCase())), sourceTool: config.sourceTool,
@@ -359,7 +388,7 @@ function initialize(config: AnalyticsConfig, tool: AnalyticsTool): void {
   site = settings;
   active = { id, tool };
   internal = internalTraffic(location.search, location.hash, settings.internalKey);
-  pagePath = publicAppPath(tool, location.pathname); pageTitle = page.title;
+  pagePath = publicAppPath(tool, location.pathname); pageTitle = innerPage(tool, pagePath)?.title ?? page.title;
   pageGroup = page.group ?? (page.site ? 'site' : 'app');
   pageReferrer = referrer();
   pageReady = !page.site;
@@ -384,7 +413,8 @@ function initialize(config: AnalyticsConfig, tool: AnalyticsTool): void {
     if (!link) return;
     try {
       const url = new URL(link.href);
-      const target = Object.keys(settings.apps).find((key) => !settings.apps[key]!.site && url.pathname.replace(/\/$/, '') === settings.apps[key]!.path.replace(/\/$/, ''));
+      const entry = (path: string): boolean => url.pathname.replace(/\/$/, '') === path.replace(/\/$/, '');
+      const target = Object.keys(settings.apps).find((key) => !settings.apps[key]!.site && (entry(settings.apps[key]!.path) || !!settings.apps[key]!.pages?.some((inner) => entry(inner.path))));
       if (url.hostname === settings.host && target) send('viewer_open', { target_tool: target });
       else {
         const source = settings.sourceTool?.(url);
