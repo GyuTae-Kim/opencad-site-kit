@@ -101,6 +101,7 @@
       "default": "./embed/opencad-embed.js"
     },
     "./embed/app": "./embed/app.ts",
+    "./open-url": "./share/open-url.ts",
     "./perf/performance-summary": "./perf/performance-summary.mjs",
     "./perf/serve-performance": "./perf/serve-performance.mjs",
     "./perf/check-performance-budget": "./perf/check-performance-budget.mjs",
@@ -117,7 +118,8 @@
     "perf",
     "bin",
     "presets",
-    "embed"
+    "embed",
+    "share"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
