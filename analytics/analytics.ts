@@ -5,7 +5,7 @@ import { isFramed } from '../embed/context';
 export type AnalyticsTool = string;
 export type InputKind = 'local' | 'sample' | 'url';
 export type OpenError = 'size_limit' | 'read_error' | 'fetch_error' | 'unsupported' | 'empty' | 'parse_error';
-export type ExportFormat = 'png' | 'jpg' | 'bmp' | 'pdf' | 'svg' | 'dxf' | 'dwg' | 'stl' | 'obj' | 'csv' | 'ifc';
+export type ExportFormat = 'png' | 'jpg' | 'bmp' | 'pdf' | 'svg' | 'dxf' | 'dwg' | 'stl' | 'obj' | 'csv' | 'ifc' | 'step' | 'html';
 export type ContentGroup = string;
 
 /** A public page identity: GA never sees the document title or the real address. */

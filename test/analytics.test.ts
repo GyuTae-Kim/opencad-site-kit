@@ -296,11 +296,12 @@ describe('shared format lists', () => {
     const ga = await import('../analytics/analytics');
     ga.initAnalytics(TEST_SITE, 'nc');
     for (const format of ['PGI', 'xml', 'step', 'mpr', 'secret']) ga.beginOpen('local', format).success();
-    for (const format of ['stl', 'obj', 'csv', 'dwg'] as const) ga.trackExport(format);
+    // step: 규격 부품 CAD 쪽의 STEP 받기, html: 공유용 HTML로 저장(opencad-site-kit/share-html)
+    for (const format of ['stl', 'obj', 'csv', 'dwg', 'step', 'html'] as const) ga.trackExport(format);
     const starts = events().filter((entry) => entry[1] === 'file_open_start').map((entry) => (entry[2] as Record<string, unknown>).file_format);
     expect(starts).toEqual(['pgi', 'xml', 'step', 'mpr', 'other']);
     const exports = events().filter((entry) => entry[1] === 'export_complete').map((entry) => (entry[2] as Record<string, unknown>).export_format);
-    expect(exports).toEqual(['stl', 'obj', 'csv', 'dwg']);
+    expect(exports).toEqual(['stl', 'obj', 'csv', 'dwg', 'step', 'html']);
   });
 });
 

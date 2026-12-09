@@ -7,6 +7,7 @@
 
 ### 더한 것
 
+- 방문 통계 내보내기 형식(`ExportFormat`)에 `step`(규격 부품 CAD 쪽의 STEP 받기)과 `html`(공유용 HTML로 저장)을 더했습니다.
 - 공유용 HTML `opencad-site-kit/share-html`([README "공유용 HTML"](README.md#공유용-html)): `shareHtml`·`shareHtmlText`·`shareHtmlName`·`toBase64`·`ShareHtmlError`·`SHARE_HTML_MAX_BYTES`.
   모형 파일(gzip·base64)과 `<opencad-viewer>` 요소 원문을 품은 HTML 한 파일 — 받는 사람이 아무 브라우저에서 열면 OpenCAD 앱으로 보고 「원본 파일 받기」로 파일을 꺼냅니다. 요소 원문은 `npm run embed:source`로 `share/embed-source.ts`에 만듭니다.
 - 파일 주소로 열기 `opencad-site-kit/open-url`([README "파일 주소로 열기"](README.md#파일-주소로-열기)): `resolveOpenUrl`·`openUrlInit`·`openUrlFinalAllowed`·`openUrlLink`·`githubRawUrl`.
