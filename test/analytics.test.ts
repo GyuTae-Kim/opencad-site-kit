@@ -421,6 +421,17 @@ describe('tool pages inside an app (AnalyticsPage.pages)', () => {
     expect(JSON.stringify(commands())).not.toMatch(/private\.dwg|#secret|open=/);
   });
 
+  it.each(['ko', 'en', 'de'])('counts the DWG PDF converter (%s) as dwgdxf with its own address and title, apart from the version converter', async (language) => {
+    const path = '/opencad-dwgdxf/dwg-pdf-converter/' + (language === 'ko' ? '' : language + '/');
+    vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}index.html?open=private.dxf`));
+    const ga = await import('../analytics/analytics');
+    ga.initAnalytics(TEST_SITE, 'dwgdxf');
+    ga.trackExport('pdf');
+    expect(events().map(entry => entry[1])).toEqual(['page_view', 'export_complete']);
+    for (const event of events()) expect(event[2]).toMatchObject({ tool: 'dwgdxf', page_location: `https://gyutae-kim.github.io${path}`, page_language: language, page_title: 'OpenCAD | DWG PDF 변환' });
+    expect(JSON.stringify(commands())).not.toMatch(/private\.dxf|open=/);
+  });
+
   it.each([
     [tool + 'index.html', tool, 'ko'],
     [tool + 'en', tool + 'en/', 'en'],
