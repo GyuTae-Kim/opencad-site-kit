@@ -56,6 +56,7 @@ const toolHtml = `<!doctype html>
       <h1>시험 변환</h1>
       <p>이 쪽은 합성 시험 도구 쪽입니다.</p>
       <p><a href="https://gyutae-kim.github.io/opencad-step/">OpenCAD 시험 뷰어</a> · <a href="https://gyutae-kim.github.io/opencad-step/convert/">시험 변환</a></p>
+      <p class="back"><a href="../">OpenCAD 시험 뷰어</a></p>
     </main>
     <script type="module" src="./convert.js"></script>
   </body>
@@ -144,6 +145,15 @@ describe('an app with a tool page (manifest link in the HTML)', () => {
     const script = doc.querySelector('script[type=module][src]') as HTMLScriptElement;
     expect(new URL(script.src).pathname).toMatch(/^\/opencad-step\/assets\/convert-[\w-]+\.js$/);
     expect(new URL((doc.querySelector('link[rel=manifest]') as HTMLLinkElement).href).pathname).toBe('/opencad-step/en/manifest.webmanifest');
+  });
+
+  it('sends a relative link of the tool page (../ — the app) to the app in that language, not out of the app', () => {
+    // 언어 쪽: 앱 뿌리의 그 언어 주소로 / 한국어 쪽: 상대 주소 그대로(그 쪽 폴더에서 앱 뿌리)
+    const en = new JSDOM(readFileSync(join(dist, 'convert/en/index.html'), 'utf8'), { url: TOOL + 'en/' }).window.document;
+    expect((en.querySelector('.back a') as HTMLAnchorElement).getAttribute('href')).toBe(`${APP}en/`);
+    const ko = new JSDOM(readFileSync(join(dist, 'convert/index.html'), 'utf8'), { url: TOOL }).window.document;
+    expect((ko.querySelector('.back a') as HTMLAnchorElement).getAttribute('href')).toBe('../');
+    expect((ko.querySelector('.back a') as HTMLAnchorElement).href).toBe(APP);
   });
 
   it('lists the tool page in five languages with alternates in the sitemap, and precaches it for offline use', () => {

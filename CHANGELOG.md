@@ -19,6 +19,7 @@
   쪽마다 검색 정보(앱 사이트 정보를 이어받고 준 열쇠만 바꿈)·다섯 언어 쪽(`<쪽>/<언어>/index.html`)·사이트맵 줄과 언어 대안·내용 수정일(`content-history.json`의 `pages`, 쪽마다 지문)을 만들고,
   `check-seo`·`check-i18n`·`test-seo`·`update-content-dates`가 `--site tools/site.mjs`로 도구 쪽도 확인·기록합니다. 개발 서버는 도구 쪽 언어 주소를 그 언어로 줍니다.
   `siteMetadata`는 앱이 빌드 입력을 정하지 않았으면 도구 쪽 HTML을 입력에 넣고, 정하는 앱은 `siteInputs(site)`를 씁니다.
+  도구 쪽 HTML의 상대 링크(`../` 등)는 그 쪽 주소에서 풀어 그 언어 주소로 바꾸고(앱 뿌리로 가는 링크가 사이트 뿌리로 나가지 않게), 언어 주소가 아닌 링크는 상대 주소 그대로 둡니다.
 - 새 내보내기: `opencad-site-kit/seo/pages`(`resolvePages`·`sitePage` — 브라우저에서도 씀), `siteInputs`·`pageOfHtml`(`seo/site-plugin`), `pageLanguageRewrite`(`i18n/localization-plugin`), `pageFingerprint`(`seo/app-fingerprint`).
   선택 인자: `configureI18n({ pageRoots })`, `metadataForLanguage(language, metadata)`, `localizeHtml(…, page)`, `renderMetadata(…, page)`, `checkSeo`·`checkI18n`·`registerSeoTests`·`updateContentDates`의 `pages`.
 - 번역기 주소: 가장 긴 앱 뿌리부터 고릅니다(앱 안 도구 쪽이 앱 뿌리보다 먼저). 개발 서버(`localhost`)에서는 이 앱 안의 도구 쪽을 `/` 아래(`/dwg-version-converter/`)에서도 찾습니다. 다른 하위 경로는 지금처럼 그대로 둡니다.

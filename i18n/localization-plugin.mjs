@@ -16,6 +16,18 @@ const escapeRegExp = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
  * page(site.pages의 하나)를 주면 그 도구 쪽(<path>index.html)을 옮긴다: 검색 정보·언어 고르기 줄은 그 쪽 주소로, <base href="../">는 그 쪽 폴더,
  * 앱 정보 링크는 그 쪽에서 앱 뿌리로 가는 href="../manifest.webmanifest"(경로 한 단계마다 ../)를 ../<언어>/manifest.webmanifest로 바꾼다.
  */
+/**
+ * 링크 하나를 그 언어 쪽으로. 도구 쪽(page)의 상대 링크(../ — 앱 뿌리 등)는 그 쪽 주소에서 풀어 본다:
+ * languageUrl은 상대 주소를 앱 뿌리에서 풀어, 도구 쪽의 ../가 앱 밖(사이트 뿌리)으로 나갔다.
+ * 언어 주소로 바뀌지 않는 링크(한국어 쪽, 앱 밖·도구 폴더 안 파일)는 원래 상대 주소를 그대로 둔다(그 쪽 폴더에서 같은 곳을 가리킨다)
+ */
+function localHref(value, language, page) {
+  if (!page || /^(?:[a-z][a-z\d+.-]*:|\/\/|#|\/)/i.test(value)) return languageUrl(value, language);
+  const absolute = new URL(value, page.url).href;
+  const localized = languageUrl(absolute, language);
+  return localized === absolute ? value : localized;
+}
+
 export function localizeHtml(html, language, site, page = null) {
   html=html.replace(/<!-- localized-metadata:start -->[\s\S]*?<!-- localized-metadata:end -->/,`<!-- localized-metadata:start -->${page ? site.renderMetadata(language, page) : site.renderMetadata(language)}<!-- localized-metadata:end -->`);
   const body=html.indexOf('<body');
@@ -24,7 +36,7 @@ export function localizeHtml(html, language, site, page = null) {
     if(token.startsWith('<')){
       if(/^<(?:script|style)\b/i.test(token))raw=true;
       if(/^<\/(?:script|style)>/i.test(token))raw=false;
-      return raw?token:token.replace(/\b(alt|title|aria-label|placeholder|href)="([^"]*)"/g,(_,name,value)=>`${name}="${escape(name==='href'?languageUrl(decode(value),language):translate(decode(value),language))}"`);
+      return raw?token:token.replace(/\b(alt|title|aria-label|placeholder|href)="([^"]*)"/g,(_,name,value)=>`${name}="${escape(name==='href'?localHref(decode(value),language,page):translate(decode(value),language))}"`);
     }
     if(raw)return token;
     const translated=translate(decode(token),language);
