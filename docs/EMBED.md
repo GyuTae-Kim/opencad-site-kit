@@ -42,7 +42,7 @@ OpenCAD의 네 앱(DWG·DXF 2D CAD, STEP·SketchUp·NC 3D 뷰어)을 블로그·
 | 속성 | 뜻 |
 |---|---|
 | `src` | 이 페이지가 받아(fetch) 앱에 넘길 파일 주소. **이 페이지와 같은 출처이거나 CORS를 허용한 주소**여야 합니다 |
-| `app` | `dwgdxf` · `step` · `skp` · `nc`. 없으면 `name`·`src`의 확장자로 고릅니다 |
+| `app` | `dwgdxf` · `step` · `skp` · `nc` · `ifc`(0.5.0부터). 없으면 `name`·`src`의 확장자로 고릅니다 |
 | `name` | 앱에 보일 파일 이름(없으면 `src`의 마지막 조각) |
 | `lang` | `ko`(기본) · `en` · `ja` · `zh-CN` · `de` — 앱 화면 언어 |
 | `base` | 앱들이 있는 곳(기본 `https://gyutae-kim.github.io/`). 앱을 직접 배포했으면 그 주소 |

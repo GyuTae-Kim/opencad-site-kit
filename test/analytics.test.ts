@@ -82,7 +82,7 @@ describe('GA4 collection boundary', () => {
     expect(commands()).toEqual([]);
   });
 
-  it.each((['dwgdxf', 'nc', 'step', 'skp'] as const).flatMap(tool =>
+  it.each((['dwgdxf', 'nc', 'step', 'skp', 'ifc'] as const).flatMap(tool =>
     (['ko', 'en', 'ja', 'zh-CN', 'de'] as const).map(language => ({ tool, language })),
   ))('retains the public $language URL on every $tool event', async ({ tool, language }) => {
     const path = `/opencad-${tool}/${language === 'ko' ? '' : language + '/'}`;
