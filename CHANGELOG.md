@@ -23,7 +23,7 @@
 - 새 내보내기: `opencad-site-kit/seo/pages`(`resolvePages`·`sitePage` — 브라우저에서도 씀), `siteInputs`·`pageOfHtml`(`seo/site-plugin`), `pageLanguageRewrite`(`i18n/localization-plugin`), `pageFingerprint`(`seo/app-fingerprint`).
   선택 인자: `configureI18n({ pageRoots })`, `metadataForLanguage(language, metadata)`, `localizeHtml(…, page)`, `renderMetadata(…, page)`, `checkSeo`·`checkI18n`·`registerSeoTests`·`updateContentDates`의 `pages`.
 - 번역기 주소: 가장 긴 앱 뿌리부터 고릅니다(앱 안 도구 쪽이 앱 뿌리보다 먼저). 개발 서버(`localhost`)에서는 이 앱 안의 도구 쪽을 `/` 아래(`/dwg-version-converter/`)에서도 찾습니다. 다른 하위 경로는 지금처럼 그대로 둡니다.
-- OpenCAD 설정: `OPENCAD_SITE.routes.apps`에 `/opencad-dwgdxf/dwg-version-converter/`·`/opencad-dwgdxf/dwg-pdf-converter/`·`/opencad-step/step-stl-converter/`·`/opencad-skp/skp-stl-converter/`, 방문 통계 `OPENCAD_ANALYTICS.apps.dwgdxf.pages`(`OpenCAD | DWG 버전 변환`·`OpenCAD | DWG PDF 변환`), `apps.step.pages`(`OpenCAD | STEP STL 변환`), `apps.skp.pages`(`OpenCAD | SKP STL 변환`).
+- OpenCAD 설정: `OPENCAD_SITE.routes.apps`에 `/opencad-dwgdxf/dwg-version-converter/`·`/opencad-dwgdxf/dwg-pdf-converter/`·`/opencad-step/step-stl-converter/`·`/opencad-skp/skp-stl-converter/`·`/opencad-ifc/ifc-csv-converter/`, 방문 통계 `OPENCAD_ANALYTICS.apps.dwgdxf.pages`(`OpenCAD | DWG 버전 변환`·`OpenCAD | DWG PDF 변환`), `apps.step.pages`(`OpenCAD | STEP STL 변환`), `apps.skp.pages`(`OpenCAD | SKP STL 변환`), `apps.ifc.pages`(`OpenCAD | IFC CSV 변환`).
   방문 통계 설정 `AnalyticsPage.pages`(`{ path, title }`): 그 쪽은 같은 앱으로 세고 `page_location`·`page_language`는 그 쪽의 언어별 주소, `page_title`은 그 쪽 제목, 그 쪽으로 가는 링크는 `viewer_open`.
   도구 쪽을 쓰지 않는 앱은 HTML·언어 쪽·앱 정보·사이트맵·sw.js가 바이트까지 같고(다섯 앱의 사이트 계층으로 견줌, `test/unchanged-output.test.ts`로 고정), 번들에 든 번역기·통계 코드와 설정 값만 바뀝니다.
 
