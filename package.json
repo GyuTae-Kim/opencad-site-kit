@@ -103,6 +103,7 @@
     "./embed/app": "./embed/app.ts",
     "./open-url": "./share/open-url.ts",
     "./share-html": "./share/share-html.ts",
+    "./wechat": "./share/wechat.ts",
     "./perf/performance-summary": "./perf/performance-summary.mjs",
     "./perf/serve-performance": "./perf/serve-performance.mjs",
     "./perf/check-performance-budget": "./perf/check-performance-budget.mjs",

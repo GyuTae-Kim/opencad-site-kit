@@ -7,6 +7,8 @@
 
 ### 더한 것
 
+- 위챗 안 브라우저 알림 `opencad-site-kit/wechat`([README "위챗 안 브라우저"](README.md#위챗-안-브라우저)): `isWeChat`·`weChatNotice`·`weChatGuideUrl`·`WECHAT_TEXT`. 위챗에서만 저장·내보내기를 브라우저에서 하라는 띠(다섯 언어, 닫으면 그 탭에서 안 뜸).
+  OpenCAD 설정에 안내 쪽 `/opencad-dwgdxf/wechat/`(`OpenCAD | 위챗 파일 열기`)를 앱 안 도구 쪽으로 넣었습니다.
 - 방문 통계 내보내기 형식(`ExportFormat`)에 `step`(규격 부품 CAD 쪽의 STEP 받기)과 `html`(공유용 HTML로 저장)을 더했습니다.
 - 공유용 HTML `opencad-site-kit/share-html`([README "공유용 HTML"](README.md#공유용-html)): `shareHtml`·`shareHtmlText`·`shareHtmlName`·`toBase64`·`ShareHtmlError`·`SHARE_HTML_MAX_BYTES`.
   모형 파일(gzip·base64)과 `<opencad-viewer>` 요소 원문을 품은 HTML 한 파일 — 받는 사람이 아무 브라우저에서 열면 OpenCAD 앱으로 보고 「원본 파일 받기」로 파일을 꺼냅니다. 요소 원문은 `npm run embed:source`로 `share/embed-source.ts`에 만듭니다.
