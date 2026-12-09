@@ -432,6 +432,15 @@ describe('tool pages inside an app (AnalyticsPage.pages)', () => {
     expect(JSON.stringify(commands())).not.toMatch(/private\.dxf|open=/);
   });
 
+  it.each(['ko', 'de'])('counts the IFC CSV converter (%s) as ifc with its own address and title', async (language) => {
+    const path = '/opencad-ifc/ifc-csv-converter/' + (language === 'ko' ? '' : language + '/');
+    vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}?open=private.ifc`));
+    const ga = await import('../analytics/analytics');
+    ga.initAnalytics(TEST_SITE, 'ifc');
+    expect(events()[0]![2]).toMatchObject({ tool: 'ifc', page_location: `https://gyutae-kim.github.io${path}`, page_language: language, page_title: 'OpenCAD | IFC CSV 변환' });
+    expect(JSON.stringify(commands())).not.toMatch(/private\.ifc|open=/);
+  });
+
   it.each(['ko', 'ja'])('counts the SketchUp STL converter (%s) as skp with its own address and title', async (language) => {
     const path = '/opencad-skp/skp-stl-converter/' + (language === 'ko' ? '' : language + '/');
     vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}?open=private.skp`));
