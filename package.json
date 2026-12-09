@@ -48,6 +48,10 @@
       "types": "./seo/site-metadata.d.mts",
       "default": "./seo/site-metadata.mjs"
     },
+    "./seo/pages": {
+      "types": "./seo/pages.d.mts",
+      "default": "./seo/pages.mjs"
+    },
     "./seo/site-plugin": {
       "types": "./seo/site-plugin.d.mts",
       "default": "./seo/site-plugin.mjs"

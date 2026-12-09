@@ -180,6 +180,57 @@ describe('configured routes', () => {
     vi.resetModules();
   });
 
+  it('picks a tool page root inside an app before the app root (longest match) and leaves other sub-paths alone', () => {
+    const tool = 'https://gyutae-kim.github.io/opencad-dwgdxf/dwg-version-converter/';
+    expect(core.languageUrl(tool, 'en')).toBe(tool + 'en/');
+    expect(core.languageUrl(tool + 'ja/?x=1#y', 'de')).toBe(tool + 'de/?x=1#y');
+    expect(core.languageUrl(tool + 'zh-CN/index.html', 'ko')).toBe(tool);
+    expect(core.languageUrl(tool + '?lang=ja', 'en')).toBe(tool + 'en/');
+    expect(core.languageUrl('https://gyutae-kim.github.io/opencad-dwgdxf/en/', 'ja')).toBe('https://gyutae-kim.github.io/opencad-dwgdxf/ja/');
+    for (const other of ['https://gyutae-kim.github.io/opencad-dwgdxf/samples/a.dxf', tool + 'x/', tool + 'en/x', 'https://gyutae-kim.github.io/opencad-dwgdxf/dwg-version-converterx/'])
+      expect(core.languageUrl(other, 'en'), other).toBe(other);
+    expect(core.currentLanguage(tool + 'de/')).toBe('de');
+    expect(core.currentLanguage(tool)).toBe('ko');
+  });
+
+  it('takes the longest root whatever the order, and adds tool page roots (pageRoots) to the routes', async () => {
+    for (const apps of [['/a/', '/a/b/'], ['/a/b/', '/a/']]) {
+      const module = await fresh({ metadata: { url: 'https://me.example/a/' }, routes: { apps } });
+      expect(module.languageUrl('https://me.example/a/b/', 'en')).toBe('https://me.example/a/b/en/');
+      expect(module.languageUrl('https://me.example/a/en/', 'ja')).toBe('https://me.example/a/ja/');
+    }
+    const module = await fresh({ metadata: { url: 'https://me.example/cad/' }, pageRoots: ['/cad/convert/'] });
+    expect(module.languageUrl('https://me.example/cad/convert/', 'de')).toBe('https://me.example/cad/convert/de/');
+    expect(module.languageUrl('https://me.example/cad/de/', 'ko')).toBe('https://me.example/cad/');
+    // 같은 사이트 정보로 다시 부르면(빌드의 defineSite) 앞서 준 쪽 뿌리를 그대로 둔다
+    module.configureI18n({ metadata: { url: 'https://me.example/cad/' } });
+    expect(module.languageUrl('https://me.example/cad/convert/', 'ja')).toBe('https://me.example/cad/convert/ja/');
+    expect(() => module.configureI18n({ metadata: { url: 'https://me.example/cad/' }, pageRoots: ['convert/'] })).toThrow(/pageRoots/);
+    vi.resetModules();
+  });
+
+  it('finds the own app\'s tool pages under "/" on a local dev server', async () => {
+    const module = await fresh({ metadata: { url: 'https://gyutae-kim.github.io/opencad-dwgdxf/' }, ...OPENCAD_SITE });
+    expect(module.languageUrl('http://localhost:5173/dwg-version-converter/', 'en')).toBe('http://localhost:5173/dwg-version-converter/en/');
+    expect(module.languageUrl('http://127.0.0.1:4173/dwg-version-converter/ja/?open=a.dwg', 'ko')).toBe('http://127.0.0.1:4173/dwg-version-converter/?open=a.dwg');
+    expect(module.languageUrl('http://localhost:5173/opencad-dwgdxf/dwg-version-converter/de/', 'en')).toBe('http://localhost:5173/opencad-dwgdxf/dwg-version-converter/en/');
+    expect(module.languageUrl('http://localhost:5173/en/', 'de')).toBe('http://localhost:5173/de/');
+    // 다른 앱의 개발 서버에서는 DWG의 도구 쪽 이름을 모른다
+    const step = await fresh({ metadata, ...OPENCAD_SITE });
+    expect(step.languageUrl('http://localhost:5173/dwg-version-converter/', 'en')).toBe('http://localhost:5173/dwg-version-converter/');
+    vi.resetModules();
+  });
+
+  it('translates a tool page\'s own metadata with its language addresses', () => {
+    const page = { ...metadata, title: 'OpenCAD 시험 뷰어', url: 'https://gyutae-kim.github.io/opencad-dwgdxf/dwg-version-converter/',
+      breadcrumbs: [{ '@type': 'ListItem', position: 1, name: '도면', item: 'https://gyutae-kim.github.io/opencad-dwgdxf/dwg-version-converter/' }] };
+    const de = core.metadataForLanguage('de', page);
+    expect(de.url).toBe('https://gyutae-kim.github.io/opencad-dwgdxf/dwg-version-converter/de/');
+    expect(de.title).toBe('OpenCAD Testbetrachter');
+    expect(de.breadcrumbs[0]).toMatchObject({ name: 'Zeichnung', item: 'https://gyutae-kim.github.io/opencad-dwgdxf/dwg-version-converter/de/' });
+    expect(core.metadataForLanguage('de').url).toBe('https://gyutae-kim.github.io/opencad-step/de/');
+  });
+
   it('rejects routes that are not "/"-terminated paths', async () => {
     vi.resetModules();
     const module: Core = await import('../i18n/core.mjs');

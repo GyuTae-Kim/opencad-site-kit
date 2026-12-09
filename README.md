@@ -138,12 +138,13 @@ import 'opencad-site-kit/embed';   // <opencad-viewer>를 등록한다. 번들�
 | 가져오는 경로 | 내용 |
 |---|---|
 | `opencad-site-kit/i18n/core` | 공용 번역기: 다섯 언어, 사전 등록, `translate`(틀 `{0}`의 값은 그대로 — `uiParameters`면 화면 글 값도 옮김), 줄바꿈·` · `로 이은 글은 조각마다, 언어 주소(`currentLanguage`·`languageUrl`), 언어별 사이트 정보. 앱은 `configureI18n({ metadata, routes, untranslated })`로 사이트 정보와 언어 주소 규칙을 넘깁니다 |
-| `opencad-site-kit/i18n/localization-plugin` | Vite 플러그인 `siteLocalization(site)`: 빌드한 `index.html`을 `<언어>/index.html`로 옮기고(글·속성·링크·언어 고르기 줄·`<base href="../">`), 개발 서버는 주소의 언어로 |
-| `opencad-site-kit/i18n/check-i18n` | 빌드 뒤 확인: 사전 열쇠·`{0}` 자리, 언어 페이지·언어 대안, 홈 화면 앱 정보(시작 주소·id·범위·공유 받기·아이콘), 서비스 워커가 페이지를 담는지 |
+| `opencad-site-kit/i18n/localization-plugin` | Vite 플러그인 `siteLocalization(site)`: 빌드한 `index.html`을 `<언어>/index.html`로 옮기고(글·속성·링크·언어 고르기 줄·`<base href="../">`), 개발 서버는 주소의 언어로. 도구 쪽은 `<쪽>/<언어>/index.html` |
+| `opencad-site-kit/i18n/check-i18n` | 빌드 뒤 확인: 사전 열쇠·`{0}` 자리, 언어 페이지·언어 대안, 홈 화면 앱 정보(시작 주소·id·범위·공유 받기·아이콘), 서비스 워커가 페이지를 담는지(도구 쪽도) |
 | `opencad-site-kit/i18n/language-menu` | 언어 고르기 메뉴(브라우저, TypeScript) |
-| `opencad-site-kit/seo/site-metadata` | `defineSite({ metadata, history, manifest, routes })`: 앱 하나의 사이트 설정. 검색·공유 태그와 구조화 자료, 사이트맵, 언어별 앱 정보 |
-| `opencad-site-kit/seo/site-plugin` | Vite 플러그인 `siteMetadata(site)`: `<!-- site-metadata -->` 자리에 검색 정보, `sitemap.xml`·`.nojekyll`·언어별 `manifest.webmanifest`, 개발 서버에서도 같은 것 |
-| `opencad-site-kit/seo/content-dates`, `app-fingerprint`, `check-seo`, `update-content-dates`, `seo-test` | 내용 수정일: 앱 내용 지문(첫 쪽 내용 + 스크립트·스타일), 바뀌었을 때만 날짜 올리기, 빌드 뒤 검색 정보 확인 |
+| `opencad-site-kit/seo/site-metadata` | `defineSite({ metadata, history, manifest, routes, pages })`: 앱 하나의 사이트 설정. 검색·공유 태그와 구조화 자료, 사이트맵, 언어별 앱 정보, 앱 안 도구 쪽([도구 쪽](#도구-쪽)) |
+| `opencad-site-kit/seo/pages` | 도구 쪽 설정 다듬기 `resolvePages`(브라우저에서도 — 도구 쪽 화면이 언어를 바꿀 때 그 쪽 사이트 정보를 옮긴다) |
+| `opencad-site-kit/seo/site-plugin` | Vite 플러그인 `siteMetadata(site)`: `<!-- site-metadata -->` 자리에 검색 정보, `sitemap.xml`·`.nojekyll`·언어별 `manifest.webmanifest`, 개발 서버에서도 같은 것. 빌드 입력 도우미 `siteInputs(site)` |
+| `opencad-site-kit/seo/content-dates`, `app-fingerprint`, `check-seo`, `update-content-dates`, `seo-test` | 내용 수정일: 앱 내용 지문(첫 쪽 내용 + 스크립트·스타일)과 도구 쪽마다의 지문, 바뀌었을 때만 날짜 올리기, 빌드 뒤 검색 정보 확인 |
 | `opencad-site-kit/seo/compare-dist` | 두 빌드 결과 견주기(자산 이름의 내용 지문은 맞춘 뒤) — 이 도구를 적용하기 전·후 확인용 |
 | `opencad-site-kit/pwa/manifest` | 언어별 앱 정보(`localizeManifest` — 이름·설명을 옮기고 시작 주소는 그 언어 페이지, 범위·아이콘은 앱 뿌리, `id`는 두지 않음) |
 | `opencad-site-kit/pwa/sw-plugin` | Vite 플러그인 `serviceWorker(options)`: 빌드 끝에 `dist/sw.js`. 미리 담을 목록과 판 이름(내용 지문)을 정하고 워커 본문은 앱이 줍니다(`templateSource(파일)` 또는 함수) |
@@ -256,6 +257,107 @@ iframe 안에서는 `initAnalytics`가 아무것도 하지 않고 `canUseService
 
 네 앱에 처음 적용하는 순서와 앱마다 바꿀 것은 [docs/ADOPTION.md](docs/ADOPTION.md)에 있습니다.
 
+## 도구 쪽
+
+앱 안에 검색에 따로 잡히는 쪽(예: DWG 앱의 「DWG 버전 변환」)을 둘 때 씁니다. 도구 쪽은 앱 안의 또 다른 뿌리이고, 언어 쪽은 앱 뿌리와 같은 꼴로 그 아래 한 단계에 둡니다.
+도구 쪽을 쓰지 않는 앱의 빌드 결과는 그대로입니다(`test/unchanged-output.test.ts`).
+
+| 쪽 | 주소 | 빌드 결과(`dist/`) |
+|---|---|---|
+| 앱 | `/opencad-dwgdxf/`, `/opencad-dwgdxf/en/`·`ja/`·`zh-CN/`·`de/` | `index.html`, `en/index.html` … |
+| 도구 쪽 | `/opencad-dwgdxf/dwg-version-converter/`, `…/dwg-version-converter/en/`·`ja/`·`zh-CN/`·`de/` | `dwg-version-converter/index.html`, `dwg-version-converter/en/index.html` … |
+
+설정은 `defineSite`의 `pages`에 쪽마다 둡니다. 브라우저 코드도 같은 목록을 쓰도록 node 모듈 없는 파일(`site/pages.mjs`)에 두면 좋습니다.
+
+```js
+// site/pages.mjs — 도구 쪽 목록(빌드의 tools/site.mjs와 도구 쪽 화면이 같이 쓴다)
+import converter from './pages/dwg-version-converter.json' with { type: 'json' };
+export const pages = [{ path: 'dwg-version-converter/', name: 'DWG 버전 변환', metadata: converter }];
+```
+
+그 쪽의 사이트 정보 `site/pages/dwg-version-converter.json`(준 열쇠만 앱의 `site/metadata.json`을 바꿉니다):
+
+```json
+{
+  "title": "DWG 버전 변환 | OpenCAD DWG·DXF 캐드",
+  "description": "새 버전 AutoCAD로 저장한 도면을 AutoCAD 2000~2018 형식으로 낮춰 저장합니다. 파일은 이 브라우저 안에서만 처리합니다.",
+  "image": { "url": "https://gyutae-kim.github.io/opencad-dwgdxf/og-dwg-version-converter.jpg", "type": "image/jpeg", "width": 1200, "height": 630, "alt": "DWG 버전 변환 화면" },
+  "application": { "name": "OpenCAD DWG 버전 변환", "applicationCategory": "DesignApplication", "operatingSystem": "Web browser", "isAccessibleForFree": true }
+}
+```
+
+```js
+// tools/site.mjs
+import { pages } from '../site/pages.mjs';
+export const site = defineSite({ metadata, history, manifest: { source: new URL('../public/manifest.webmanifest', import.meta.url) }, pages });
+```
+
+- `path`: 앱 뿌리 기준 폴더(`/`로 끝남). 언어 이름(`en/` 등)은 쓸 수 없습니다
+- `metadata`: 그 쪽의 사이트 정보. 준 열쇠만 앱의 것을 바꿉니다(한 단계 — `image`·`application` 같은 묶음은 통째로 바꿈). `url`은 앱 주소 + `path`로 정해지고,
+  `breadcrumbs`를 주지 않으면 앱의 이동 경로 끝에 이 쪽(`name`, 없으면 `title`)을 더합니다. 다른 언어 쪽은 앱 사전으로 옮기므로 이 글들도 사전(`site/locales/*.json`)에 넣습니다
+- 입구 HTML은 `<path>index.html`로 정해져 있습니다(Vite는 HTML을 원본과 같은 상대 경로에 쓰므로, 다른 파일은 그 쪽 주소에 놓이지 않습니다)
+
+입구 HTML `dwg-version-converter/index.html`은 앱의 `index.html`처럼 `<!-- site-metadata -->` 자리 하나를 두고, 앱 뿌리의 파일은 `../`로 가리킵니다.
+
+```html
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- site-metadata -->
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <link rel="manifest" href="../manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="OpenCAD" />
+  </head>
+  <body>
+    <main><!-- 검색에 잡히는 소개(다섯 언어 쪽에서 앱 사전으로 옮긴다) --></main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
+```
+
+`vite.config.ts`는 바꾸지 않아도 됩니다: 앱이 `build.rollupOptions.input`을 정하지 않았으면 `siteMetadata`가 첫 쪽과 도구 쪽 HTML을 입력으로 넣습니다.
+입력을 따로 정하는 앱은 `siteInputs(site)`(`{ index, 'dwg-version-converter' }` — 절대 경로)를 더합니다. 빠지면 빌드가 실패합니다.
+HTML 입력이 둘 이상이면 Vite가 함께 쓰는 코드를 나눈 덩어리(`modulepreload-polyfill` 등)로 내므로, 도구 쪽을 처음 더하는 앱은 첫 쪽의 덩어리 구성과 앱 내용 수정일도 한 번 바뀝니다.
+
+```ts
+import { siteInputs, siteMetadata } from 'opencad-site-kit/seo/site-plugin';
+export default defineConfig({ base: './', plugins: [siteLocalization(site), siteMetadata(site), serviceWorker(offline)],
+  build: { rollupOptions: { input: { ...siteInputs(site), other: 'other.html' } } } });   // 입력을 따로 정할 때만
+```
+
+명령에는 `--site tools/site.mjs`를 붙여 도구 쪽도 확인·기록하게 합니다(그 모듈이 `site`를 내보내고 node로 가져올 수 있어야 합니다).
+
+```json
+"check:seo": "opencad-site check-seo --site tools/site.mjs",
+"test:seo": "opencad-site test-seo --site tools/site.mjs",
+"update:content-dates": "vite build && opencad-site update-content-dates --site tools/site.mjs",
+"check:i18n": "opencad-site check-i18n --site tools/site.mjs"
+```
+
+이 도구가 도구 쪽에 하는 일:
+
+| 무엇 | 도구 쪽에서 |
+|---|---|
+| 검색 정보 | 입구 HTML의 자리에 그 쪽의 제목·설명·대표 주소·공유 그림·구조화 자료(`WebApplication`·`BreadcrumbList`), 다섯 언어 대안과 `x-default`. 사이트맵 링크는 앱의 `sitemap.xml` |
+| 언어 쪽 | 빌드 때 `<path><언어>/index.html`(글·링크·언어 고르기 줄은 그 쪽 주소로, `<base href="../">`는 도구 폴더라 입구 HTML의 상대 경로가 그대로 맞음) |
+| 사이트맵 | 앱의 다섯 주소 뒤에 쪽마다 다섯 언어 주소와 서로의 언어 대안 |
+| 내용 수정일 | `site/content-history.json`의 `pages["dwg-version-converter/"]`(`lastmod`·`fingerprint`). 쪽의 지문은 그 쪽 내용과 그 쪽 HTML이 부르는 스크립트·스타일(입구·`modulepreload`·`stylesheet` — 덩어리 이름에 내용 지문이 있어 부르는 덩어리가 바뀌어도 바뀜). 바뀐 쪽만 날짜가 오릅니다. 앱의 지문은 지금처럼 `assets/`의 스크립트·스타일 전부라, 함께 쓰는 코드가 바뀌면 앱 날짜도 오릅니다. 처음에는 기록이 없어 `dateModified`·`lastmod`를 빼고, `check:seo`가 날짜를 기록하라고 실패합니다 |
+| 확인 | `check-seo`·`check-i18n`·`test-seo`가 쪽마다 앱과 같은 것을 봅니다 |
+| 개발 서버 | `/dwg-version-converter/`, `/dwg-version-converter/en/`(`index.html`도)를 그 언어의 도구 쪽으로 줍니다. 번역기의 `languageUrl`도 개발 서버(`localhost`)에서 이 앱의 도구 쪽(`/dwg-version-converter/`)을 압니다 |
+| 오프라인 | 기본 `precache`는 dist의 모든 쪽을 담습니다. 앱이 `precache`를 따로 정했으면 `<path>index.html`과 `<path><언어>/index.html`도 담게 고칩니다(`check-i18n`이 빠진 쪽을 알립니다) |
+| 앱 정보 | 앱의 것을 그대로 씁니다(언어 쪽은 그 언어의 앱 정보 — 홈 화면에 추가하면 앱의 그 언어 쪽이 열림) |
+
+브라우저 쪽:
+
+- 번역기: 빌드의 `defineSite`는 도구 쪽 뿌리를 주소 규칙에 더하지만, 브라우저의 `site/i18n-core.mjs`도 알아야 언어 주소(`languageUrl`)가 맞습니다. OpenCAD는 `OPENCAD_SITE.routes.apps`에 넣어 두었고,
+  다른 사이트는 `routes.apps`에 넣거나 `configureI18n({ …, pageRoots: ['/cad/convert/'] })`로 넘깁니다. 앱 뿌리보다 도구 쪽 뿌리(더 긴 것)를 먼저 고르고, 다른 하위 경로(예제 파일 등)는 지금처럼 그대로 둡니다
+- 언어를 바꿀 때 머리 정보는 그 쪽의 것으로: `metadataForLanguage(language, page.metadata)`(`page`는 `resolvePages(metadata, null, pages)[0]` — `opencad-site-kit/seo/pages`는 브라우저에서도 씀).
+  개발 서버에서 주소를 앱 뿌리로 고쳐 쓰는 코드가 있으면 도구 쪽 경로를 버리지 않게 `languageUrl` 결과를 그대로 씁니다
+- 방문 통계: `initAnalytics(OPENCAD_ANALYTICS, 'dwgdxf')` — 앱 설정의 `pages`(`{ path, title }`)에 있는 쪽은 같은 앱(`dwgdxf`)으로 세고, `page_location`은 그 쪽의 언어별 주소(`/opencad-dwgdxf/dwg-version-converter/en/`),
+  `page_title`은 그 쪽 제목(`OpenCAD | DWG 버전 변환`)입니다. 다른 앱에서 그 쪽으로 가는 링크는 `viewer_open`(`target_tool: dwgdxf`). 광고는 앱 단위 그대로(`ads.slots.dwgdxf`)
+
 ## 광고
 
 앱 시작 화면 끝(파일을 열기 전 화면의 소개·안내 글 뒤)에 Google AdSense 디스플레이 광고 하나를 둡니다. 앱은 자리만 넣고, 보일지·언제 요청할지는 이 도구가 정합니다.
@@ -343,6 +445,9 @@ initAnalytics({
 | `routes.aliases`(옛 뿌리 → 지금 뿌리) | 옛 주소 링크 | 없음 |
 | `routes.site`(`root`, `sections`) | 언어를 앞머리로 두는 사이트 쪽 | 없음 |
 | `untranslated` | `sourceMessage`가 거꾸로 찾지 않을 이름 | 없음 |
+| `pageRoots`(앱 안 도구 쪽 뿌리) | `languageUrl` — `defineSite({ pages })`는 스스로 넘김 | 없음 |
+| `defineSite({ pages })`([도구 쪽](#도구-쪽)) | 도구 쪽 검색 정보·언어 쪽·사이트맵·수정일·확인 | 도구 쪽 없음 |
+| `AnalyticsPage.pages`(`{ path, title }`) | 도구 쪽의 `page_location`·`page_title` | 앱 뿌리로 셈 |
 | `AnalyticsConfig`(`measurementId`·`host`·`apps` 필수, `consentKey`·`internalKey`·`formats`·`sourceTool`·`text`) | `initAnalytics` | 통계를 켜지 않음 |
 | `AnalyticsConfig.ads`(`client`·`slots`, `privacyUrl`·`quietKey`·`quietReferrer`) | `adSlot` | 광고 없음 |
 
@@ -368,6 +473,7 @@ initAnalytics({
 ## 명령
 
 앱 뿌리(작업 폴더)에서 돌고, 앱 파일은 관례 경로에서 읽습니다(`--metadata`·`--history`·`--i18n`·`--root`로 바꿀 수 있습니다).
+`--site tools/site.mjs`를 주면 사이트 정보·내용 수정일·도구 쪽을 그 모듈의 `site`에서 읽어 도구 쪽도 확인·기록합니다([도구 쪽](#도구-쪽)). 도구 쪽이 없는 앱은 주지 않아도 됩니다.
 
 | 명령 | 하는 일 |
 |---|---|
@@ -433,6 +539,7 @@ npm test            # .runtime/variants가 있으면 원본과 견주는 시험�
 - 서비스 워커 본문과 최근 문서 저장소(앱의 `recent.ts`)는 앱마다 꼴이 달라 아직 앱에 있습니다. 같은 꼴로 모으면 워커 틀도 이 도구로 옮깁니다
 - 서비스 워커 판 이름 짓기·미리 담을 목록 차례는 앱마다 예전 방식을 설정으로 남겼습니다(기본값으로 바꾸면 사용자 브라우저가 한 번 새 판으로 받습니다)
 - 새 OpenCAD 앱을 더하면 `presets/opencad.mjs`(언어 주소 규칙·통계 공개 경로)와 `embed/opencad-embed.js`의 `APPS`를 고칩니다
+- 앱에 새 도구 쪽을 더하면 `presets/opencad.mjs`의 `OPENCAD_SITE.routes.apps`와 `OPENCAD_ANALYTICS.apps.<앱>.pages`에도 넣습니다(다른 앱·브라우저의 언어 주소와 방문 통계)
 - 언어(다섯 가지)는 아직 코드에 정해져 있습니다
 
 ## 내력

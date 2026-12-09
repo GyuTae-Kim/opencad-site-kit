@@ -1,5 +1,8 @@
 import type { SiteRoutes } from '../i18n/core.mjs';
 import type { WebManifest } from '../pwa/manifest.mjs';
+import type { PageOptions, SitePage } from './pages.mjs';
+export type { PageOptions, SitePage } from './pages.mjs';
+export { resolvePages, sitePage } from './pages.mjs';
 
 export interface SiteMetadata {
   url: string; title: string; description: string; siteName: string; locale?: string;
@@ -9,7 +12,10 @@ export interface SiteMetadata {
   breadcrumbs: { item: string; [key: string]: unknown }[];
   [key: string]: unknown;
 }
-export interface ContentHistory { lastmod: string; fingerprint: string; }
+/** 내용 수정일 기록 하나 */
+export interface ContentRecord { lastmod: string; fingerprint: string; }
+/** site/content-history.json: 앱 첫 쪽의 기록과, 도구 쪽이 있으면 쪽 경로마다의 기록(pages) */
+export interface ContentHistory extends ContentRecord { pages?: Record<string, ContentRecord>; }
 export interface ManifestOptions {
   /** 한국어 원본 앱 정보 파일(URL 또는 경로) */
   source: string | URL;
@@ -24,10 +30,13 @@ export interface Site {
   readonly metadata: SiteMetadata;
   readonly history: ContentHistory;
   readonly manifest: Required<Pick<ManifestOptions, 'emitDefault' | 'links'>> & ManifestOptions | null;
+  /** 앱 안 도구 쪽(없으면 빈 목록) */
+  readonly pages: readonly SitePage[];
   webManifest(language?: string): WebManifest;
-  renderMetadata(language?: string): string;
+  /** 그 언어 쪽의 머리 정보. page를 주면 그 도구 쪽의 것 */
+  renderMetadata(language?: string, page?: SitePage | null): string;
   sitemapXml(): string;
 }
-export function defineSite(options: { metadata: SiteMetadata; history: ContentHistory; manifest?: ManifestOptions | null; routes?: SiteRoutes; untranslated?: string[] }): Site;
-export function renderMetadata(site: Site, language?: string): string;
+export function defineSite(options: { metadata: SiteMetadata; history: ContentHistory; manifest?: ManifestOptions | null; routes?: SiteRoutes; untranslated?: string[]; pages?: readonly (PageOptions | SitePage)[] }): Site;
+export function renderMetadata(site: Site, language?: string, page?: SitePage | null): string;
 export function sitemapXml(site: Site): string;
