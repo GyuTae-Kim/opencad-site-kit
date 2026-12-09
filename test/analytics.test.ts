@@ -432,6 +432,15 @@ describe('tool pages inside an app (AnalyticsPage.pages)', () => {
     expect(JSON.stringify(commands())).not.toMatch(/private\.dxf|open=/);
   });
 
+  it.each(['ko', 'ja'])('counts the SketchUp STL converter (%s) as skp with its own address and title', async (language) => {
+    const path = '/opencad-skp/skp-stl-converter/' + (language === 'ko' ? '' : language + '/');
+    vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}?open=private.skp`));
+    const ga = await import('../analytics/analytics');
+    ga.initAnalytics(TEST_SITE, 'skp');
+    expect(events()[0]![2]).toMatchObject({ tool: 'skp', page_location: `https://gyutae-kim.github.io${path}`, page_language: language, page_title: 'OpenCAD | SKP STL 변환' });
+    expect(JSON.stringify(commands())).not.toMatch(/private\.skp|open=/);
+  });
+
   it.each(['ko', 'zh-CN'])('counts the STEP STL converter (%s) as step with its own address and title', async (language) => {
     const path = '/opencad-step/step-stl-converter/' + (language === 'ko' ? '' : language + '/');
     vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}?open=private.step`));
