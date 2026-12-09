@@ -15,8 +15,8 @@ export const OPENCAD_HOST = 'gyutae-kim.github.io';
 export const OPENCAD_SITE = {
   routes: {
     apps: ['/opencad-dwgdxf/', '/opencad-skp/', '/opencad-step/', '/opencad-nc/', '/opencad-ifc/',
-      // 앱 안 도구 쪽: DWG 버전 변환·DWG PDF 변환(opencad-dwgdxf의 pages)
-      '/opencad-dwgdxf/dwg-version-converter/', '/opencad-dwgdxf/dwg-pdf-converter/'],
+      // 앱 안 도구 쪽: DWG 버전 변환·DWG PDF 변환(opencad-dwgdxf의 pages), STEP STL·OBJ 변환(opencad-step의 pages)
+      '/opencad-dwgdxf/dwg-version-converter/', '/opencad-dwgdxf/dwg-pdf-converter/', '/opencad-step/step-stl-converter/'],
     aliases: { '/2dcad-viewer/': '/opencad-dwgdxf/' },
     site: { root: '/', sections: ['opencad', 'portfolio', 'research', 'contact', 'notes'] },
   },
@@ -41,7 +41,8 @@ export const OPENCAD_ANALYTICS = {
         { path: '/opencad-dwgdxf/dwg-pdf-converter/', title: 'OpenCAD | DWG PDF 변환' },
       ] },
     nc: { path: '/opencad-nc/', title: 'OpenCAD | NC 뷰어', group: 'OpenCAD 앱' },
-    step: { path: '/opencad-step/', title: 'OpenCAD | STEP 뷰어', group: 'OpenCAD 앱' },
+    step: { path: '/opencad-step/', title: 'OpenCAD | STEP 뷰어', group: 'OpenCAD 앱',
+      pages: [{ path: '/opencad-step/step-stl-converter/', title: 'OpenCAD | STEP STL 변환' }] },
     skp: { path: '/opencad-skp/', title: 'OpenCAD | SKP 뷰어', group: 'OpenCAD 앱' },
     ifc: { path: '/opencad-ifc/', title: 'OpenCAD | IFC 뷰어', group: 'OpenCAD 앱' },
   },
