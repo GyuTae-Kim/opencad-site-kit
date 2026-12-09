@@ -156,6 +156,7 @@ import 'opencad-site-kit/embed';   // <opencad-viewer>를 등록한다. 번들�
 | `opencad-site-kit/embed/app` | 앱 쪽 임베드: `acceptEmbeddedFiles(open, { accept })` — iframe에 넣은 앱이 부모 페이지가 넘긴 파일을 연다(브라우저, TypeScript) |
 | `opencad-site-kit/embed` | 호스트 쪽 임베드: `<opencad-viewer>` 요소(의존 없는 한 파일 `embed/opencad-embed.js`) — [docs/EMBED.md](docs/EMBED.md) |
 | `opencad-site-kit/open-url` | 시작 주소 `?open=<파일 주소>` 규칙: 같은 사이트와 다른 사이트의 https 공개 파일(받기 전 확인), GitHub 파일 쪽 주소 바꾸기, 받기 설정·넘겨진 끝 주소 검사, 공유 링크 — [파일 주소로 열기](#파일-주소로-열기)(브라우저, TypeScript) |
+| `opencad-site-kit/share-html` | 공유용 HTML 한 파일: 모형 파일과 `<opencad-viewer>` 요소를 품어, 받는 사람이 아무 브라우저에서 열면 OpenCAD 앱으로 보입니다 — [공유용 HTML](#공유용-html)(브라우저, TypeScript) |
 | `opencad-site-kit/perf/*` | 모바일 성능 비교(압축해서 주는 미리 보기 서버, Lighthouse 결과 가운데값 표, 앱 예산 파일과 견주는 성능 예산 검사) |
 | `opencad-site` 명령 | 앱 npm 스크립트가 부르는 명령(아래) |
 
@@ -432,6 +433,24 @@ if (target.ok && (!target.crossOrigin || (await askUser(target.host, target.url)
 - GitHub 파일 쪽 주소(`github.com/<소유자>/<저장소>/blob/<브랜치>/<경로>`)는 원본 파일 주소(`raw.githubusercontent.com/…`)로 바꿉니다.
 - `file:`·`data:`·`javascript:` 주소, 다른 사이트의 http 주소, 사용자 이름·암호가 든 주소는 받지 않습니다(`reason`: `scheme`·`insecure`·`credentials`, 빈 값 `empty`, 읽지 못하는 주소 `invalid`).
 - 넘겨진(redirect) 끝 주소: 같은 사이트에서 시작했으면 같은 사이트만, 다른 사이트에서 시작했으면 https면 됩니다.
+
+## 공유용 HTML
+
+앱의 「공유용 HTML로 저장」이 만드는 파일입니다. 받는 사람은 그 HTML을 두 번 눌러 열기만 하면 OpenCAD 앱으로 모형을 봅니다(설치·회원가입 없음).
+
+```ts
+import { shareHtml, shareHtmlName, ShareHtmlError } from 'opencad-site-kit/share-html';
+
+const blob = await shareHtml({ app: 'step', name: file.name, data: file, lang: 'ko' }); // ShareHtmlError: 'empty'·'too-large'
+download(blob, shareHtmlName(file.name)); // bracket.step → bracket.step.html
+```
+
+- 파일은 gzip(만드는 브라우저에 `CompressionStream`이 있고 줄어들 때)·base64로 HTML 안에 듭니다. 원본 크기 한도는 200 MiB(`SHARE_HTML_MAX_BYTES`)입니다.
+- 받는 쪽은 파일을 풀어 `<opencad-viewer>`의 `open()`으로 iframe 앱에 넘깁니다. 요소 원문(`embed/opencad-embed.js`)을 HTML 안에 그대로 품어 CDN이 필요 없고,
+  보기 화면만 앱 호스트(기본 `https://gyutae-kim.github.io/`, `base`로 바꿈)에서 불러옵니다. 인터넷이 없거나 앱이 뜨지 않아도 「원본 파일 받기」로 파일을 꺼낼 수 있습니다.
+- 머리 줄은 파일 이름·원본 파일 받기·그 앱 열기 링크(`utm_source=opencad_share&utm_medium=html` — 공유 파일로 들어온 방문을 셉니다), 꼬리 줄은 파일이 어디서 열리는지 알립니다. 다섯 언어(`lang`).
+- iframe 안의 앱은 [알아 둘 것](#알아-둘-것)대로 방문 통계를 켜지 않습니다. 로컬 파일(`file://`)로 연 공유 파일의 출처는 `null`이라 앱이 `'*'`로 답합니다(`embed/app.ts`).
+- 요소 파일을 고치면 `npm run embed:source`로 `share/embed-source.ts`를 다시 만듭니다(시험이 둘이 같은지 봅니다).
 
 ## 다른 사이트에서 쓰기
 

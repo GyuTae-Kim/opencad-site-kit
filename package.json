@@ -102,6 +102,7 @@
     },
     "./embed/app": "./embed/app.ts",
     "./open-url": "./share/open-url.ts",
+    "./share-html": "./share/share-html.ts",
     "./perf/performance-summary": "./perf/performance-summary.mjs",
     "./perf/serve-performance": "./perf/serve-performance.mjs",
     "./perf/check-performance-budget": "./perf/check-performance-budget.mjs",
@@ -127,6 +128,7 @@
     "test:watch": "vitest",
     "variants": "node scripts/extract-variants.mjs",
     "embed:snippet": "node scripts/embed-snippet.mjs",
+    "embed:source": "node scripts/embed-source.mjs",
     "release:notes": "node scripts/release-notes.mjs"
   },
   "peerDependencies": {
