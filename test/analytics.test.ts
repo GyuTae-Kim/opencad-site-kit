@@ -432,6 +432,14 @@ describe('tool pages inside an app (AnalyticsPage.pages)', () => {
     expect(JSON.stringify(commands())).not.toMatch(/private\.dxf|open=/);
   });
 
+  it.each(['ko', 'zh-CN'])('counts the G-code dictionary (%s) as nc with its own address and title', async (language) => {
+    const path = '/opencad-nc/gcode-dictionary/' + (language === 'ko' ? '' : language + '/');
+    vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}#G02`));
+    const ga = await import('../analytics/analytics');
+    ga.initAnalytics(TEST_SITE, 'nc');
+    expect(events()[0]![2]).toMatchObject({ tool: 'nc', page_location: `https://gyutae-kim.github.io${path}`, page_language: language, page_title: 'OpenCAD | G코드 사전' });
+  });
+
   it.each(['ko', 'en'])('counts the AutoCAD command dictionary (%s) as dwgdxf with its own address and title', async (language) => {
     const path = '/opencad-dwgdxf/autocad-commands/' + (language === 'ko' ? '' : language + '/');
     vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}#TRIM`));

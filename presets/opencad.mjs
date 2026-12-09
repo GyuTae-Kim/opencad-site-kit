@@ -15,9 +15,9 @@ export const OPENCAD_HOST = 'gyutae-kim.github.io';
 export const OPENCAD_SITE = {
   routes: {
     apps: ['/opencad-dwgdxf/', '/opencad-skp/', '/opencad-step/', '/opencad-nc/', '/opencad-ifc/',
-      // 앱 안 도구 쪽: DWG 버전 변환·DWG PDF 변환·AutoCAD 명령어 사전(opencad-dwgdxf의 pages), STEP STL·OBJ 변환(opencad-step), 스케치업 STL·OBJ 변환(opencad-skp), IFC 일람표 CSV(opencad-ifc)
+      // 앱 안 도구 쪽: DWG 버전 변환·DWG PDF 변환·AutoCAD 명령어 사전(opencad-dwgdxf의 pages), STEP STL·OBJ 변환(opencad-step), 스케치업 STL·OBJ 변환(opencad-skp), IFC 일람표 CSV(opencad-ifc), G코드·M코드 사전(opencad-nc)
       '/opencad-dwgdxf/dwg-version-converter/', '/opencad-dwgdxf/dwg-pdf-converter/', '/opencad-dwgdxf/autocad-commands/', '/opencad-step/step-stl-converter/', '/opencad-skp/skp-stl-converter/',
-      '/opencad-ifc/ifc-csv-converter/'],
+      '/opencad-ifc/ifc-csv-converter/', '/opencad-nc/gcode-dictionary/'],
     aliases: { '/2dcad-viewer/': '/opencad-dwgdxf/' },
     site: { root: '/', sections: ['opencad', 'portfolio', 'research', 'contact', 'notes'] },
   },
@@ -42,7 +42,8 @@ export const OPENCAD_ANALYTICS = {
         { path: '/opencad-dwgdxf/dwg-pdf-converter/', title: 'OpenCAD | DWG PDF 변환' },
         { path: '/opencad-dwgdxf/autocad-commands/', title: 'OpenCAD | AutoCAD 명령어 사전' },
       ] },
-    nc: { path: '/opencad-nc/', title: 'OpenCAD | NC 뷰어', group: 'OpenCAD 앱' },
+    nc: { path: '/opencad-nc/', title: 'OpenCAD | NC 뷰어', group: 'OpenCAD 앱',
+      pages: [{ path: '/opencad-nc/gcode-dictionary/', title: 'OpenCAD | G코드 사전' }] },
     step: { path: '/opencad-step/', title: 'OpenCAD | STEP 뷰어', group: 'OpenCAD 앱',
       pages: [{ path: '/opencad-step/step-stl-converter/', title: 'OpenCAD | STEP STL 변환' }] },
     skp: { path: '/opencad-skp/', title: 'OpenCAD | SKP 뷰어', group: 'OpenCAD 앱',
