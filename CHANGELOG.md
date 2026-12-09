@@ -7,6 +7,8 @@
 
 ### 더한 것
 
+- 공유용 HTML `opencad-site-kit/share-html`([README "공유용 HTML"](README.md#공유용-html)): `shareHtml`·`shareHtmlText`·`shareHtmlName`·`toBase64`·`ShareHtmlError`·`SHARE_HTML_MAX_BYTES`.
+  모형 파일(gzip·base64)과 `<opencad-viewer>` 요소 원문을 품은 HTML 한 파일 — 받는 사람이 아무 브라우저에서 열면 OpenCAD 앱으로 보고 「원본 파일 받기」로 파일을 꺼냅니다. 요소 원문은 `npm run embed:source`로 `share/embed-source.ts`에 만듭니다.
 - 파일 주소로 열기 `opencad-site-kit/open-url`([README "파일 주소로 열기"](README.md#파일-주소로-열기)): `resolveOpenUrl`·`openUrlInit`·`openUrlFinalAllowed`·`openUrlLink`·`githubRawUrl`.
   시작 주소 `?open=`이 같은 사이트에 더해 다른 사이트의 https 공개 파일도 받도록(앱이 받기 전에 사이트 이름을 확인 창으로 보임) 앱이 함께 쓰는 규칙입니다. GitHub 파일 쪽 주소는 원본 파일 주소로 바꿉니다.
 - 시작 화면 광고 `opencad-site-kit/ads`: `adSlot()`이 돌려준 자리를 앱이 시작 화면 끝에 넣으면 Google AdSense 디스플레이 광고 하나를 맞춤 광고 없이 보입니다.
