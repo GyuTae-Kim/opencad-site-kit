@@ -476,6 +476,14 @@ describe('tool pages inside an app (AnalyticsPage.pages)', () => {
     expect(JSON.stringify(commands())).not.toMatch(/private\.step|open=/);
   });
 
+  it.each(['ko', 'zh-CN'])('counts the WeChat file guide (%s) as dwgdxf with its own address and title', async (language) => {
+    const path = '/opencad-dwgdxf/wechat/' + (language === 'ko' ? '' : language + '/');
+    vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}`));
+    const ga = await import('../analytics/analytics');
+    ga.initAnalytics(TEST_SITE, 'dwgdxf');
+    expect(events()[0]![2]).toMatchObject({ tool: 'dwgdxf', page_location: `https://gyutae-kim.github.io${path}`, page_language: language, page_title: 'OpenCAD | 위챗 파일 열기' });
+  });
+
   it.each(['ko', 'ja'])('counts the standard parts generator (%s) as step with its own address and title', async (language) => {
     const path = '/opencad-step/standard-parts/' + (language === 'ko' ? '' : language + '/');
     vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io${path}#bolt`));

@@ -157,6 +157,7 @@ import 'opencad-site-kit/embed';   // <opencad-viewer>를 등록한다. 번들�
 | `opencad-site-kit/embed` | 호스트 쪽 임베드: `<opencad-viewer>` 요소(의존 없는 한 파일 `embed/opencad-embed.js`) — [docs/EMBED.md](docs/EMBED.md) |
 | `opencad-site-kit/open-url` | 시작 주소 `?open=<파일 주소>` 규칙: 같은 사이트와 다른 사이트의 https 공개 파일(받기 전 확인), GitHub 파일 쪽 주소 바꾸기, 받기 설정·넘겨진 끝 주소 검사, 공유 링크 — [파일 주소로 열기](#파일-주소로-열기)(브라우저, TypeScript) |
 | `opencad-site-kit/share-html` | 공유용 HTML 한 파일: 모형 파일과 `<opencad-viewer>` 요소를 품어, 받는 사람이 아무 브라우저에서 열면 OpenCAD 앱으로 보입니다 — [공유용 HTML](#공유용-html)(브라우저, TypeScript) |
+| `opencad-site-kit/wechat` | 위챗 안 브라우저 알림: 위챗(MicroMessenger)에서만 「저장·내보내기는 브라우저에서 열어야 한다」는 띠와 안내 쪽 링크 — [위챗 안 브라우저](#위챗-안-브라우저)(브라우저, TypeScript) |
 | `opencad-site-kit/perf/*` | 모바일 성능 비교(압축해서 주는 미리 보기 서버, Lighthouse 결과 가운데값 표, 앱 예산 파일과 견주는 성능 예산 검사) |
 | `opencad-site` 명령 | 앱 npm 스크립트가 부르는 명령(아래) |
 
@@ -451,6 +452,23 @@ download(blob, shareHtmlName(file.name)); // bracket.step → bracket.step.html
 - 머리 줄은 파일 이름·원본 파일 받기·그 앱 열기 링크(`utm_source=opencad_share&utm_medium=html` — 공유 파일로 들어온 방문을 셉니다), 꼬리 줄은 파일이 어디서 열리는지 알립니다. 다섯 언어(`lang`).
 - iframe 안의 앱은 [알아 둘 것](#알아-둘-것)대로 방문 통계를 켜지 않습니다. 로컬 파일(`file://`)로 연 공유 파일의 출처는 `null`이라 앱이 `'*'`로 답합니다(`embed/app.ts`).
 - 요소 파일을 고치면 `npm run embed:source`로 `share/embed-source.ts`를 다시 만듭니다(시험이 둘이 같은지 봅니다).
+
+## 위챗 안 브라우저
+
+중국 방문자는 위챗 대화의 링크로 들어옵니다. 위챗 안 브라우저는 파일 보기는 되지만 내려받기(저장·내보내기·공유용 HTML)를 막고, 안드로이드 일부 판은 파일 고르기도 막습니다.
+
+```ts
+// 첫 화면 크기를 아끼려면 위챗일 때만 나눠 받는다
+if (/MicroMessenger/i.test(navigator.userAgent)) {
+  const { weChatNotice } = await import('opencad-site-kit/wechat');
+  const bar = weChatNotice({ lang: 'zh-CN' }); // 위챗 밖이거나 이 탭에서 닫았으면 null
+  if (bar) startScreen.prepend(bar);
+}
+```
+
+- 띠는 「오른쪽 위 ··· → 브라우저에서 열기」를 다섯 언어로 알리고, 안내 쪽(`/opencad-dwgdxf/wechat/` — 위챗으로 받은 CAD 파일 여는 법)으로 잇습니다(`guideUrl`, 빈 글이면 링크 없음).
+- 닫으면 그 탭에서는 다시 띄우지 않습니다(`sessionStorage`의 `opencad.wechat-notice.closed`). 기업 위챗도 같은 브라우저라 띄웁니다.
+- 스타일은 `element.style`로 넣어 앱 CSS가 필요 없고 CSP `style-src`에 걸리지 않습니다. 자리는 앱이 정합니다.
 
 ## 다른 사이트에서 쓰기
 
