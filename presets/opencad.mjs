@@ -15,8 +15,8 @@ export const OPENCAD_HOST = 'gyutae-kim.github.io';
 export const OPENCAD_SITE = {
   routes: {
     apps: ['/opencad-dwgdxf/', '/opencad-skp/', '/opencad-step/', '/opencad-nc/', '/opencad-ifc/',
-      // 앱 안 도구 쪽: DWG 버전 변환(opencad-dwgdxf의 pages)
-      '/opencad-dwgdxf/dwg-version-converter/'],
+      // 앱 안 도구 쪽: DWG 버전 변환·DWG PDF 변환(opencad-dwgdxf의 pages)
+      '/opencad-dwgdxf/dwg-version-converter/', '/opencad-dwgdxf/dwg-pdf-converter/'],
     aliases: { '/2dcad-viewer/': '/opencad-dwgdxf/' },
     site: { root: '/', sections: ['opencad', 'portfolio', 'research', 'contact', 'notes'] },
   },
@@ -36,7 +36,10 @@ export const OPENCAD_ANALYTICS = {
     portfolio: { path: '/', title: '포트폴리오 | 홈', group: '포트폴리오', site: true },
     /** 앱 안 도구 쪽(pages)은 같은 앱(dwgdxf)으로 세고, page_location은 그 쪽의 언어별 주소(/opencad-dwgdxf/dwg-version-converter/en/), page_title은 그 쪽 제목 */
     dwgdxf: { path: '/opencad-dwgdxf/', title: 'OpenCAD | DWG/DXF 캐드', group: 'OpenCAD 앱',
-      pages: [{ path: '/opencad-dwgdxf/dwg-version-converter/', title: 'OpenCAD | DWG 버전 변환' }] },
+      pages: [
+        { path: '/opencad-dwgdxf/dwg-version-converter/', title: 'OpenCAD | DWG 버전 변환' },
+        { path: '/opencad-dwgdxf/dwg-pdf-converter/', title: 'OpenCAD | DWG PDF 변환' },
+      ] },
     nc: { path: '/opencad-nc/', title: 'OpenCAD | NC 뷰어', group: 'OpenCAD 앱' },
     step: { path: '/opencad-step/', title: 'OpenCAD | STEP 뷰어', group: 'OpenCAD 앱' },
     skp: { path: '/opencad-skp/', title: 'OpenCAD | SKP 뷰어', group: 'OpenCAD 앱' },
