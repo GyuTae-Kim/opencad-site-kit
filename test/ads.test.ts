@@ -171,14 +171,14 @@ describe('start-screen ads', () => {
     expect(slot.hidden).toBe(true);
   });
 
-  it.each(['?open=https://example.test/customer.skp', '?name=customer.skp', '?shared=k1', '#view=1,2,3'])('shows no ad on an address that carries a document (%s)', async (suffix) => {
+  it.each(['?open=https://example.test/customer.skp', '?name=customer.skp', '?shared=k1', '#view=1,2,3', '?sample', '?Sample', '?demo=g01', '?recent=k2', '?share=k3', '?share-error=no-file'])('shows no ad on an address that carries a document (%s)', async (suffix) => {
     vi.stubGlobal('location', new URL(`https://gyutae-kim.github.io/opencad-skp/${suffix}`));
     allowAds();
     const { slot } = await start();
     expect(slot.hidden).toBe(true);
   });
 
-  it('never requests after a file starts opening, and keeps an ad already received', async () => {
+  it('never requests after a file starts opening, and removes an ad already received', async () => {
     allowAds();
     const first = await start();
     first.ga.beginOpen('local', 'skp');
@@ -189,9 +189,17 @@ describe('start-screen ads', () => {
     vi.resetModules(); document.head.innerHTML = ''; document.body.innerHTML = ''; delete w.adsbygoogle;
     const second = await start();
     intersect!();
-    second.ga.beginOpen('sample', 'skp');
     expect(second.slot.hidden).toBe(false);
-    expect(second.slot.querySelector('ins')).not.toBeNull();
+    expect(w.adsbygoogle).toHaveLength(1);
+    second.ga.beginOpen('sample', 'skp');
+    // 읽는 중·작업 화면, 열기에 실패해 돌아온 시작 화면(오류 알림)에 광고가 남지 않는다
+    expect(second.slot.hidden).toBe(true);
+    expect(second.slot.querySelector('ins')).toBeNull();
+    // 열기에 실패한 뒤 동의를 바꿔도 다시 보이거나 요청하지 않는다
+    second.ga.showAnalyticsSettings(); click('허용');
+    intersect?.();
+    expect(second.slot.hidden).toBe(true);
+    expect(second.slot.querySelector('ins')).toBeNull();
     expect(w.adsbygoogle).toHaveLength(1);
   });
 

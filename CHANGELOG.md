@@ -16,7 +16,7 @@
   시작 주소 `?open=`이 같은 사이트에 더해 다른 사이트의 https 공개 파일도 받도록(앱이 받기 전에 사이트 이름을 확인 창으로 보임) 앱이 함께 쓰는 규칙입니다. GitHub 파일 쪽 주소는 원본 파일 주소로 바꿉니다.
 - 시작 화면 광고 `opencad-site-kit/ads`: `adSlot()`이 돌려준 자리를 앱이 시작 화면 끝에 넣으면 Google AdSense 디스플레이 광고 하나를 맞춤 광고 없이 보입니다.
   고르기 전·허용·거절에는 보이고 「수집 안 함」·DNT/GPC에서는 끕니다. 동의 상자가 광고 문구와 개인정보 처리 안내 링크로 알립니다.
-  유럽(EEA·영국·스위스) 시간대·소유자 방문·포트폴리오를 거쳐 온 탭·파일을 연 뒤·파일 주소로 들어온 방문에는 보이지 않고, 채울 광고가 없거나 막히면 자리를 접습니다([README "광고"](README.md#광고)).
+  유럽(EEA·영국·스위스) 시간대·소유자 방문·포트폴리오를 거쳐 온 탭·파일을 연 뒤·파일 주소나 예제 주소(`?sample` 등 시작 인자)로 들어온 방문에는 보이지 않고, 파일을 열기 시작하면 이미 받은 광고도 지우며, 채울 광고가 없거나 막히면 자리를 접습니다([README "광고"](README.md#광고)).
 - 방문 통계 설정 `ads`(`client`·`slots`·`privacyUrl`·`quietKey`·`quietReferrer`)와 동의 상자 글 `text.adsMessage`·`text.privacy`, 내보내기 `consentChoice`·`onConsentChange`·`onOpen`·`adsAllowed`·`adsContext`·`europeanTimeZone`.
   `OPENCAD_ANALYTICS.ads`는 게시자 ID(`ca-pub-9563144675568922`)만 있고 광고 단위 ID가 비어 있어 광고가 꺼진 채이며, 앱 출력과 동의 상자 글은 0.4.0과 같습니다.
 - 새 앱 [OpenCAD IFC 뷰어](https://github.com/GyuTae-Kim/opencad-ifc)(`/opencad-ifc/`)를 OpenCAD 설정에 넣었습니다: 언어 주소(`OPENCAD_SITE.routes.apps`), 방문 통계 앱 `ifc`(`OpenCadTool`),

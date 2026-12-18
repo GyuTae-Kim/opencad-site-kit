@@ -5,8 +5,9 @@
  * - 방문자가 「수집 안 함」을 고르지 않았다(선택 전·허용·거절에는 보이고, 동의 상자가 그렇게 알린다). 맞춤 광고는 쓰지 않는다
  * - 유럽(EEA·영국·스위스) 시간대가 아니다 — 인증 동의 플랫폼(TCF)이 없어 그 지역에는 보이지 않는다
  * - 소유자·QA 방문(internalKey)이 아니고, 포트폴리오에서 넘어온 탭(quietKey·quietReferrer)이 아니다
- * - 파일을 연 적이 없다(beginOpen) — 주소에 열 파일(open)이나 화면 상태(#…)가 있어도 보이지 않는다
+ * - 파일을 연 적이 없다(beginOpen) — 주소에 열 파일·예제(open·sample 등 시작 인자)나 화면 상태(#…)가 있어도 보이지 않는다
  * 광고 요청은 자리가 화면 가까이 올 때 한 번이다. 새로 고침하지 않고, 채울 광고가 없거나 막히면 자리를 접는다.
+ * 파일을 열기 시작하면 이미 받은 광고도 지우고 자리를 접는다 — 읽는 중·작업 화면, 열기에 실패해 돌아온 시작 화면(오류 알림)에 광고가 남지 않는다.
  */
 import { adsAllowed, adsContext, onConsentChange, onOpen } from './analytics';
 
@@ -47,10 +48,15 @@ export function quietVisit(referrer: string, host: string, key: string, quietRef
   try { return store?.getItem(key) === '1'; } catch { return false; }
 }
 
-/** 열 파일이나 화면 상태를 실은 주소(?open=…, ?shared=…, #view=…)로 들어온 방문 */
+/**
+ * 시작하자마자 문서를 여는 주소 인자: 열 파일(open·name), 공유 보기(shared), 예제(sample·demo), 공유 받기·홈 화면 앱(recent·share·share-error).
+ * 이런 방문은 시작 화면을 곧 떠나거나(읽는 중·작업 화면) 받기 실패 알림을 보이므로 광고를 요청하지 않는다
+ */
+const DOCUMENT_PARAMS: ReadonlySet<string> = new Set(['open', 'name', 'shared', 'sample', 'demo', 'recent', 'share', 'share-error']);
+
+/** 열 파일·예제나 화면 상태를 실은 주소(?open=…, ?sample, ?shared=…, #view=…)로 들어온 방문. 인자 이름은 앱의 시작 인자 풀이처럼 대소문자를 가리지 않는다 */
 export function carriesDocument(search: string, hash: string): boolean {
-  const params = new URLSearchParams(search);
-  if (params.has('open') || params.has('name') || params.has('shared')) return true;
+  for (const key of new URLSearchParams(search).keys()) if (DOCUMENT_PARAMS.has(key.toLowerCase())) return true;
   const fragment = hash.replace(/^#/, '');
   return fragment !== '' && !/^(?:ga-internal=(?:on|off)|ads-preview)$/.test(fragment);
 }
@@ -159,7 +165,7 @@ function preview(element: HTMLElement): boolean {
 
 /**
  * 시작 화면 끝에 넣을 광고 자리. 늘 같은 요소를 돌려주며, 광고를 보일 수 없으면 숨은 채로 있다.
- * initAnalytics 뒤에 부른다. 파일을 열면(beginOpen) 새 요청을 하지 않고, 아직 요청하지 않은 자리는 접는다.
+ * initAnalytics 뒤에 부른다. 파일을 열면(beginOpen) 새 요청을 하지 않고, 이미 받은 광고도 지우고 자리를 접는다.
  * 로컬 개발 주소에서 #ads-preview를 붙이면 Google 요청 없이 자리만 보인다.
  */
 export function adSlot(): HTMLElement {
@@ -182,8 +188,8 @@ export function adSlot(): HTMLElement {
   quiet = context.internal || quietVisit(document.referrer, context.host, context.quietKey, context.quietReferrer) || carriesDocument(location.search, location.hash);
   onOpen(() => {
     opened = true;
-    // 이미 받은 광고는 시작 화면과 함께 숨을 뿐 다시 요청하지 않는다
-    if (!requested) clear();
+    // 받은 광고도 지우고 자리를 접는다: 열기에 실패해 시작 화면으로 돌아와도(오류 알림) 광고가 다시 보이지 않고, 새로 요청하지도 않는다
+    clear();
   });
   onConsentChange(() => show());
   show();
