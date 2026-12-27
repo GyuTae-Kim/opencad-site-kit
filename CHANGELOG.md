@@ -36,6 +36,7 @@
 
 ### 바꾼 것
 
+- 다른 웹페이지에 넣은 앱(`opencad-site-kit/embed/app`)이 파일을 읽어 본 뒤에야 제 형식이 아님을 알고 `Error('unsupported')`로 알리면, 부모 페이지도 `unsupported`를 받습니다. 전에는 `open-failed`라 「열다가 실패함」과 가릴 수 없었습니다.
 - 「수집 안 함」을 고르면 AdSense 사이트 쿠키(`__gads`·`__gpi`·`__eoi`)도 지웁니다. 광고가 있는 페이지에서만 허용한 방문자의 `ad_storage`를 `granted`로 둡니다(광고가 없으면 지금처럼 `denied`).
 
 ## [0.4.0] - 2026-11-26

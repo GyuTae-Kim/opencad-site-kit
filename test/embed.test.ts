@@ -120,6 +120,24 @@ describe('app side: acceptEmbeddedFiles', () => {
     thrown.send(openMessage([{ name: 'a.dxf', data: new ArrayBuffer(1) }]));
     expect(thrown.posted[1]!.message).toMatchObject({ type: 'opencad:error', code: 'open-failed' });
   });
+
+  it('passes on "unsupported" when the app finds out only after reading the file', async () => {
+    const later = frame();
+    acceptEmbeddedFiles(() => Promise.reject(new Error('unsupported')), { accept: ['.nc', ''] }, later.w);
+    later.send(openMessage([{ name: 'O1001', data: new ArrayBuffer(1) }]));
+    await settle();
+    expect(later.posted[1]!.message).toMatchObject({ type: 'opencad:error', id: 'a1', code: 'unsupported' });
+    const thrown = frame();
+    acceptEmbeddedFiles(() => { throw new Error('unsupported'); }, {}, thrown.w);
+    thrown.send(openMessage([{ name: 'O1001', data: new ArrayBuffer(1) }]));
+    expect(thrown.posted[1]!.message).toMatchObject({ type: 'opencad:error', code: 'unsupported' });
+    // 오류가 아닌 것으로 거절해도 넘어지지 않는다
+    const odd = frame();
+    acceptEmbeddedFiles(() => Promise.reject(undefined), {}, odd.w);
+    odd.send(openMessage([{ name: 'a.dxf', data: new ArrayBuffer(1) }]));
+    await settle();
+    expect(odd.posted[1]!.message).toMatchObject({ type: 'opencad:error', code: 'open-failed' });
+  });
 });
 
 describe('host side: <opencad-viewer>', () => {
