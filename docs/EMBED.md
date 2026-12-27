@@ -57,7 +57,7 @@ OpenCAD의 네 앱(DWG·DXF 2D CAD, STEP·SketchUp·NC 3D 뷰어)을 블로그·
 | `code` | 까닭 |
 |---|---|
 | `fetch-failed` | 이 페이지가 `src`를 받지 못함(주소·CORS 확인) |
-| `unsupported` | 그 앱이 열지 않는 형식이거나 확장자로 앱을 고르지 못함 |
+| `unsupported` | 그 앱이 열지 않는 형식이거나(확장자가 없는 파일은 앱이 읽어 본 뒤에 압니다) 확장자로 앱을 고르지 못함 |
 | `too-large` | 앱이 한 번에 받는 크기(1 GiB)보다 큼 |
 | `timeout` | 30초 안에 앱이 답하지 않음(앱 주소·`base` 확인, 임베드를 받지 않는 옛 판). 앱이 늦게 준비되면 그 뒤 `opencad-ready`가 오고, `src` 파일은 그때 다시 받아 엽니다 — `open()`으로 넘긴 파일은 `opencad-ready` 뒤에 다시 넘깁니다 |
 | `bad-request` · `open-failed` | 넘긴 자료가 잘못됐거나 앱이 열기 중에 실패 |

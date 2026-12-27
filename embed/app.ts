@@ -67,6 +67,7 @@ const size = (data: ArrayBuffer | Blob): number => (Object.prototype.toString.ca
 
 /**
  * iframe 안이면 부모가 넘기는 파일을 open에 건네고 true. open이 Promise를 돌려주면 끝난 뒤 'opencad:done'을 보낸다.
+ * open이 Error('unsupported')를 던지거나 그것으로 거절하면 부모에게 'unsupported'로, 다른 오류는 'open-failed'로 알린다.
  * <html>에 data-embedded를 달아 앱이 넣은 화면에서 숨길 것(설치 단추·방문 통계 메뉴 등)을 CSS로 가릴 수 있게 한다.
  */
 export function acceptEmbeddedFiles(open: (files: File[]) => unknown, options: EmbedOptions = {}, w: EmbedWindow | undefined = typeof window === 'undefined' ? undefined : (window as unknown as EmbedWindow)): boolean {
@@ -101,15 +102,17 @@ export function acceptEmbeddedFiles(open: (files: File[]) => unknown, options: E
     if (!chosen.length) return fail('unsupported');
     if (chosen.reduce((sum, file) => sum + size(file.data), 0) > maxBytes) return fail('too-large');
     const files = chosen.map((file) => new File([Object.prototype.toString.call(file.data) === '[object ArrayBuffer]' ? new Uint8Array(file.data as ArrayBuffer) : (file.data as Blob)], file.name));
+    // 확장자로는 알 수 없어 읽어 본 뒤에야 제 형식이 아님을 안 앱은 Error('unsupported')로 알린다
+    const failed = (error: unknown): void => fail((error as Error | null | undefined)?.message === 'unsupported' ? 'unsupported' : 'open-failed');
     let result: unknown;
     try {
       result = open(files);
-    } catch {
-      return fail('open-failed');
+    } catch (error) {
+      return failed(error);
     }
     void Promise.resolve(result).then(
       () => reply(event.origin, { type: 'opencad:done', id }),
-      () => fail('open-failed'),
+      failed,
     );
   });
   try {

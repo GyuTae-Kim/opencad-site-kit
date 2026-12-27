@@ -155,7 +155,7 @@ Without `app`, `open()` switches to whichever app handles the file's extension.
 | `code` | Reason |
 |---|---|
 | `fetch-failed` | Your page couldn't download `src` (check the URL and CORS) |
-| `unsupported` | The app doesn't open this format, or no app matches the extension |
+| `unsupported` | The app doesn't open this format (for a file without an extension, the app finds out after reading it), or no app matches the extension |
 | `too-large` | Larger than the app accepts at once (1 GiB) |
 | `timeout` | The app didn't answer within 30 seconds (check the app URL and `base`). If the app becomes ready later, `opencad-ready` still fires and the `src` file is downloaded and opened then. Files passed with `open()` must be passed again after `opencad-ready` |
 | `bad-request`, `open-failed` | The data was invalid, or the app failed while opening |
